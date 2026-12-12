@@ -26,7 +26,7 @@ public class ReadingHistoricClientFilesTest
     public static Collection<Object[]> getFiles()
     {
         return Arrays.asList(new Object[][] { // NOSONAR
-                        { "client52", 52 }, { "client53", 53 }, { "client69", 69 } });
+                        { "client52", 52 }, { "client53", 53 }, { "client69", 69 }, { "client70", 70 } });
     }
 
     private String file;
