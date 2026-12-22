@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -54,6 +55,34 @@ public class TaxonomyClassificationsTest
         assertThat(index.get(security), contains(first, nested, second));
         assertThat(index.get(security), is(taxonomy.getClassifications(security)));
         assertThat(index.get(unassigned), is(nullValue()));
+    }
+
+    @Test
+    public void testClassificationLeftAccordingToHistoryIsOmitted()
+    {
+        Taxonomy taxonomy = new Taxonomy("test");
+        Classification root = new Classification("root", "root");
+        taxonomy.setRootNode(root);
+
+        Classification left = new Classification(root, "left", "left");
+        Classification joined = new Classification(root, "joined", "joined");
+        root.addChild(left);
+        root.addChild(joined);
+
+        Security security = new Security("A", CurrencyUnit.EUR);
+
+        Assignment former = new Assignment(security);
+        former.setHistory(Classification.ONE_HUNDRED_PERCENT,
+                        List.of(new DatedValues.Entry<>(LocalDate.parse("2020-01-01"), 0)));
+        left.addAssignment(former);
+
+        Assignment current = new Assignment(security);
+        current.setHistory(0, List.of(new DatedValues.Entry<>(LocalDate.parse("2020-01-01"),
+                        Classification.ONE_HUNDRED_PERCENT)));
+        joined.addAssignment(current);
+
+        assertThat(taxonomy.getClassifications(security), contains(joined));
+        assertThat(taxonomy.getClassificationsByInvestmentVehicle().get(security), contains(joined));
     }
 
     @Test

@@ -142,7 +142,7 @@ public class Taxonomy
             @Override
             public void visit(Classification classification, Assignment assignment)
             {
-                if (vehicle.equals(assignment.getInvestmentVehicle()))
+                if (vehicle.equals(assignment.getInvestmentVehicle()) && !hasLeft(assignment))
                     answer.add(classification);
             }
         });
@@ -165,11 +165,18 @@ public class Taxonomy
             @Override
             public void visit(Classification classification, Assignment assignment)
             {
-                answer.computeIfAbsent(assignment.getInvestmentVehicle(), v -> new ArrayList<>()).add(classification);
+                if (!hasLeft(assignment))
+                    answer.computeIfAbsent(assignment.getInvestmentVehicle(), v -> new ArrayList<>())
+                                    .add(classification);
             }
         });
 
         return answer;
+    }
+
+    private static boolean hasLeft(Assignment assignment)
+    {
+        return assignment.hasHistory() && assignment.getWeight() == 0;
     }
 
     public List<Classification> getAllClassifications()
