@@ -366,6 +366,7 @@ public class Messages extends NLS
     public static String ColumnUpdatedShares;
     public static String ColumnUsedForRebalancing;
     public static String ColumnUsedForRebalancing_Description;
+    public static String ColumnValidFrom;
     public static String ColumnValue;
     public static String ColumnVolume;
     public static String ColumnVolumeOfSecurityDeposits;
@@ -422,6 +423,8 @@ public class Messages extends NLS
     public static String DialogTaxonomyNamePrompt;
     public static String DialogTaxonomyNameTitle;
     public static String DialogTitlePickDate;
+    public static String DialogTitleWeightHistory;
+    public static String DialogWeightHistoryDescription;
     public static String DividendsDialogLabelPortfolioSharesHeld;
     public static String DividendsDialogLabelSpecialDistribution;
     public static String DividendsDialogTitleShares;
@@ -565,6 +568,8 @@ public class Messages extends NLS
     public static String LabelAccumulatedTaxes;
     public static String LabelAccumulatedTransferals;
     public static String LabelActiveSecurities;
+    public static String LabelAddClassification;
+    public static String LabelAddDate;
     public static String LabelAdditionsAndModifications;
     public static String LabelAdhocFilter;
     public static String LabelAfterTaxAndFees;
@@ -876,6 +881,7 @@ public class Messages extends NLS
     public static String LabelRatio;
     public static String LabelRebalancingAmountToInvest;
     public static String LabelRefresh;
+    public static String LabelRemoveDate;
     public static String LabelRemoveDividends;
     public static String LabelRemoveLogo;
     public static String LabelReportingAddPeriod;
@@ -1000,6 +1006,8 @@ public class Messages extends NLS
     public static String LabelVolatilityAnnualized;
     public static String LabelWatchlist;
     public static String LabelWeeksAgo;
+    public static String LabelWeightChangesOverTime;
+    public static String LabelWeightHistoryBeginning;
     public static String LabelWithoutClassification;
     public static String LabelWithQualifier;
     public static String LabelXDays;
@@ -1120,6 +1128,7 @@ public class Messages extends NLS
     public static String MenuTaxonomySortByType;
     public static String MenuTaxonomySortTreeBy;
     public static String MenuTaxonomyWeightFix;
+    public static String MenuTaxonomyWeightHistory;
     public static String MenuTransactionDelete;
     public static String MenuUpdatePricesForSelectedInstruments;
     public static String MenuUseDashboardDefaultReportingPeriod;
@@ -1207,6 +1216,7 @@ public class Messages extends NLS
     public static String MsgUpdatingExchangeRates;
     public static String MsgWarningPieChartNoValues;
     public static String MsgWarningPieChartWithNegativeValues;
+    public static String MsgWeightHistoryOverAllocated;
     public static String MyDividends24ConfirmUpload;
     public static String MyDividends24MissingAPIKey;
     public static String MyDividends24MsgUploading;

@@ -1,9 +1,11 @@
 package name.abuchen.portfolio.ui.wizards.security;
 
 import java.text.MessageFormat;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -22,6 +24,7 @@ import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.SecurityProperty;
 import name.abuchen.portfolio.model.Taxonomy;
 import name.abuchen.portfolio.model.Taxonomy.Visitor;
+import name.abuchen.portfolio.model.WeightTimeline;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.online.QuoteFeed;
 import name.abuchen.portfolio.ui.Messages;
@@ -49,6 +52,9 @@ import name.abuchen.portfolio.ui.util.BindingHelper;
 
         private List<ClassificationLink> links = new ArrayList<>();
 
+        // non-null if the weights change over time; the links then show today
+        private WeightTimeline<Classification> timeline;
+
         private SortOrder sortOrder = SortOrder.NATURAL;
 
         public TaxonomyDesignation(Taxonomy taxonomy, final Security security)
@@ -66,6 +72,52 @@ import name.abuchen.portfolio.ui.util.BindingHelper;
                         links.add(new ClassificationLink(classification, assignment));
                 }
             });
+
+            var current = WeightTimeline.of(taxonomy, security);
+            if (current.hasChanges())
+                timeline = current;
+        }
+
+        public boolean hasWeightHistory()
+        {
+            return timeline != null;
+        }
+
+        /**
+         * A copy of the weights over time, including the edits not yet saved.
+         */
+        public WeightTimeline<Classification> getTimeline()
+        {
+            if (timeline != null)
+                return timeline.copy();
+
+            var assignments = new LinkedHashMap<Classification, Assignment>();
+            for (ClassificationLink link : links)
+            {
+                if (link.getClassification() == null)
+                    continue;
+
+                var assignment = new Assignment(security);
+                assignment.setWeight(link.getWeight());
+                assignments.put(link.getClassification(), assignment);
+            }
+
+            return WeightTimeline.of(assignments);
+        }
+
+        public void setTimeline(WeightTimeline<Classification> newTimeline)
+        {
+            links.clear();
+
+            for (Classification classification : newTimeline.getColumns())
+            {
+                if (newTimeline.isHeld(classification))
+                    links.add(new ClassificationLink(classification,
+                                    newTimeline.getWeight(classification, LocalDate.now())));
+            }
+
+            // without changes the weights are edited directly again
+            timeline = newTimeline.hasChanges() ? newTimeline.copy() : null;
         }
 
         public Taxonomy getTaxonomy()
@@ -132,6 +184,12 @@ import name.abuchen.portfolio.ui.util.BindingHelper;
         @Override
         public void applyChanges()
         {
+            if (timeline != null)
+            {
+                WeightTimeline.apply(timeline, taxonomy, security);
+                return;
+            }
+
             final Map<Classification, ClassificationLink> classification2link = new HashMap<>();
             for (ClassificationLink link : links)
                 classification2link.put(link.getClassification(), link);
@@ -148,7 +206,7 @@ import name.abuchen.portfolio.ui.util.BindingHelper;
                         if (link == null)
                             classification.getAssignments().remove(assignment);
                         else
-                            assignment.setWeight(link.getWeight());
+                            assignment.setHistory(link.getWeight(), List.of());
                     }
                 }
             });
@@ -170,6 +228,15 @@ import name.abuchen.portfolio.ui.util.BindingHelper;
          */
         /* package */IStatus validateAssignments()
         {
+            if (timeline != null)
+            {
+                var date = timeline.getFirstOverAllocation();
+                return date.isEmpty() ? ValidationStatus.ok()
+                                : ValidationStatus.error(MessageFormat.format(
+                                                Messages.EditWizardMasterDataMsgWeightNot100Percent, taxonomy.getName(),
+                                                Values.Weight.format(timeline.getTotal(date.get()))));
+            }
+
             Set<Classification> selected = new HashSet<>();
             int weights = 0;
 
@@ -212,6 +279,12 @@ import name.abuchen.portfolio.ui.util.BindingHelper;
         public ClassificationLink()
         {
             weight = Classification.ONE_HUNDRED_PERCENT;
+        }
+
+        private ClassificationLink(Classification classification, int weight)
+        {
+            this.classification = classification;
+            this.weight = weight;
         }
 
         public Classification getClassification()

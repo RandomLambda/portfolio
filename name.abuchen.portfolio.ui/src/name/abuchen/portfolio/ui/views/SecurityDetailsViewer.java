@@ -335,7 +335,8 @@ public class SecurityDetailsViewer
                     @Override
                     public void visit(Classification thisClassification, Assignment assignment)
                     {
-                        if (security.equals(assignment.getInvestmentVehicle()))
+                        if (security.equals(assignment.getInvestmentVehicle())
+                                        && (assignment.getWeight() > 0 || !assignment.hasHistory()))
                         {
                             count[0]++;
                             if (assignment.getWeight() > weight[0])

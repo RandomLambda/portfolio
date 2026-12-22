@@ -46,6 +46,7 @@ import name.abuchen.portfolio.ui.Images;
 import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.UIConstants;
 import name.abuchen.portfolio.ui.dialogs.ListSelectionDialog;
+import name.abuchen.portfolio.ui.dialogs.WeightHistoryDialog;
 import name.abuchen.portfolio.ui.util.BindingHelper;
 import name.abuchen.portfolio.ui.wizards.security.EditSecurityModel.ClassificationLink;
 import name.abuchen.portfolio.ui.wizards.security.EditSecurityModel.SortOrder;
@@ -193,7 +194,7 @@ public class SecurityTaxonomyPage extends AbstractPage
         label.setText(designation.getTaxonomy().getName());
         GridDataFactory.fillDefaults().align(SWT.BEGINNING, SWT.CENTER).applyTo(label);
 
-        if (designation.getLinks().size() > 1)
+        if (designation.getLinks().size() > 1 && !designation.hasWeightHistory())
         {
             Composite sortBlock = new Composite(heading, SWT.NONE);
             GridDataFactory.fillDefaults().align(SWT.END, SWT.END).grab(true, true).applyTo(sortBlock);
@@ -225,6 +226,13 @@ public class SecurityTaxonomyPage extends AbstractPage
             }));
         }
 
+        if (designation.hasWeightHistory())
+        {
+            addHistoryBlock(taxonomyPicker, designation);
+            addHistoryLink(taxonomyPicker, designation);
+            return;
+        }
+
         // drop-down selection block
         addBlock(taxonomyPicker, designation);
 
@@ -250,6 +258,41 @@ public class SecurityTaxonomyPage extends AbstractPage
                 recreateTaxonomyPicker(taxonomyPicker);
             }
         });
+
+        if (designation.getLinks().stream().anyMatch(l -> l.getClassification() != null))
+            addHistoryLink(taxonomyPicker, designation);
+    }
+
+    /* today's weights, read-only because they change over time */
+    private void addHistoryBlock(Composite taxonomyPicker, TaxonomyDesignation designation)
+    {
+        Label info = new Label(taxonomyPicker, SWT.NONE);
+        info.setText(Messages.LabelWeightChangesOverTime);
+
+        for (ClassificationLink link : designation.getLinks())
+        {
+            Label label = new Label(taxonomyPicker, SWT.NONE);
+            label.setText(TextUtil.tooltip(Values.WeightPercent.format(link.getWeight()) + "  " //$NON-NLS-1$
+                            + designation.getPathName(link.getClassification())));
+            GridDataFactory.fillDefaults().indent(0, 5).applyTo(label);
+        }
+    }
+
+    private void addHistoryLink(Composite taxonomyPicker, TaxonomyDesignation designation)
+    {
+        Link link = new Link(taxonomyPicker, SWT.UNDERLINE_LINK);
+        link.setText("<a>" + Messages.MenuTaxonomyWeightHistory + "</a>"); //$NON-NLS-1$ //$NON-NLS-2$
+        GridDataFactory.fillDefaults().indent(0, 5).align(SWT.BEGINNING, SWT.CENTER).applyTo(link);
+
+        link.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> {
+            var dialog = new WeightHistoryDialog(taxonomyPicker.getShell(), designation.getTaxonomy(), model.getName(),
+                            designation.getTimeline());
+            if (dialog.open() != Window.OK)
+                return;
+
+            designation.setTimeline(dialog.getTimeline());
+            recreateTaxonomyPicker(taxonomyPicker);
+        }));
     }
 
     private void addBlock(final Composite taxonomyPicker, final TaxonomyDesignation designation)

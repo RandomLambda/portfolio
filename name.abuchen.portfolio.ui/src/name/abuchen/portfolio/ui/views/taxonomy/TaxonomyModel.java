@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -244,12 +245,13 @@ public final class TaxonomyModel
             Assignment assignment = node.getAssignment();
 
             AssetPosition p = snapshot.getPositionsByVehicle().get(assignment.getInvestmentVehicle());
+            int weight = assignment.getWeight(snapshot.getTime());
 
             if (p != null)
             {
                 Money valuation = p.getValuation();
-                actual.add(Money.of(valuation.getCurrencyCode(), Math.round(valuation.getAmount()
-                                * assignment.getWeight() / (double) Classification.ONE_HUNDRED_PERCENT)));
+                actual.add(Money.of(valuation.getCurrencyCode(), Math
+                                .round(valuation.getAmount() * weight / (double) Classification.ONE_HUNDRED_PERCENT)));
             }
         }
 
@@ -451,9 +453,109 @@ public final class TaxonomyModel
 
     public void recalculate()
     {
+        syncUnassigned();
         virtualRootNode.setActual(snapshot.getMonetaryAssets());
         visitActuals(snapshot, virtualRootNode);
         runRecalculations();
+    }
+
+    /** True if a weight of the vehicle changes over time in this taxonomy. */
+    public boolean hasWeightHistory(InvestmentVehicle vehicle)
+    {
+        return getAssignments(vehicle).stream().anyMatch(Assignment::hasHistory);
+    }
+
+    private List<Assignment> getAssignments(InvestmentVehicle vehicle)
+    {
+        List<Assignment> answer = new ArrayList<>();
+
+        taxonomy.foreach(new Taxonomy.Visitor()
+        {
+            @Override
+            public void visit(Classification classification, Assignment assignment)
+            {
+                if (assignment.getInvestmentVehicle().equals(vehicle))
+                    answer.add(assignment);
+            }
+        });
+
+        return answer;
+    }
+
+    /**
+     * Updates the tree after assignments of the vehicle have been changed in
+     * the taxonomy.
+     */
+    public void assignmentsChanged(InvestmentVehicle vehicle)
+    {
+        classificationRootNode.accept(node -> {
+            if (!node.isClassification())
+                return;
+
+            List<Assignment> assignments = node.getClassification().getAssignments();
+            node.getChildren().removeIf(c -> c.isAssignment() && !assignments.contains(c.getAssignment()));
+
+            for (Assignment assignment : assignments)
+            {
+                if (assignment.getInvestmentVehicle().equals(vehicle)
+                                && node.getChildByInvestmentVehicle(vehicle) == null)
+                {
+                    int rank = node.getTopRank() + 1;
+                    TaxonomyNode child = new AssignmentNode(node, assignment);
+                    child.setRank(rank);
+                    node.getChildren().add(child);
+                }
+            }
+        });
+
+        syncUnassigned(vehicle, snapshot.getTime());
+        recalculate();
+        markDirty();
+        fireTaxonomyModelChange(getVirtualRootNode());
+    }
+
+    /* what a weight history leaves unassigned depends on the date */
+    private void syncUnassigned()
+    {
+        var vehicles = new LinkedHashSet<InvestmentVehicle>();
+
+        taxonomy.foreach(new Taxonomy.Visitor()
+        {
+            @Override
+            public void visit(Classification classification, Assignment assignment)
+            {
+                if (assignment.hasHistory())
+                    vehicles.add(assignment.getInvestmentVehicle());
+            }
+        });
+
+        vehicles.forEach(v -> syncUnassigned(v, snapshot.getTime()));
+    }
+
+    private void syncUnassigned(InvestmentVehicle vehicle, LocalDate date)
+    {
+        int assigned = getAssignments(vehicle).stream().mapToInt(a -> a.getWeight(date)).sum();
+        int free = Math.max(Classification.ONE_HUNDRED_PERCENT - assigned, 0);
+
+        TaxonomyNode node = unassignedNode.getChildByInvestmentVehicle(vehicle);
+
+        if (free == 0)
+        {
+            if (node != null)
+                unassignedNode.removeChild(node);
+        }
+        else if (node != null)
+        {
+            node.setWeight(free);
+        }
+        else
+        {
+            unassignedNode.addChild(new Assignment(vehicle, free));
+        }
+
+        Assignment total = investmentVehicle2weight.get(vehicle);
+        if (total != null)
+            total.setWeight(assigned + free);
     }
 
     public void visitAll(NodeVisitor visitor)
@@ -563,7 +665,8 @@ public final class TaxonomyModel
         double thisWeight = node.getWeight() / (double) Classification.ONE_HUNDRED_PERCENT;
         List<TaxonomyNode> allChildren = node.getChildren();
         List<TaxonomyNode.AssignmentNode> assignmentChildren = allChildren.stream().filter(TaxonomyNode::isAssignment)
-                        .map(child -> (TaxonomyNode.AssignmentNode) child).collect(Collectors.toList());
+                        .filter(TaxonomyModel::isHeldToday).map(child -> (TaxonomyNode.AssignmentNode) child)
+                        .collect(Collectors.toList());
         List<TaxonomyNode.ClassificationNode> classificationChildren = allChildren.stream()
                         .filter(TaxonomyNode::isClassification).map(child -> (TaxonomyNode.ClassificationNode) child)
                         .collect(Collectors.toList());
@@ -651,7 +754,7 @@ public final class TaxonomyModel
         if (node.isAssignment())
         {
             InvestmentVehicle investmentVehicle = node.getAssignment().getInvestmentVehicle();
-            return getTaxonomy().isUsedForRebalancing(investmentVehicle);
+            return isHeldToday(node) && getTaxonomy().isUsedForRebalancing(investmentVehicle);
         }
         else // node.isClassification()
         {
@@ -662,6 +765,12 @@ public final class TaxonomyModel
             }
             return false;
         }
+    }
+
+    /* a weight history can leave an assignment without a weight today */
+    private static boolean isHeldToday(TaxonomyNode node)
+    {
+        return node.getWeight() > 0 || !node.getAssignment().hasHistory();
     }
 
     private void collectInvestmentVehicles(TaxonomyNode node, Collection<? super InvestmentVehicle> collection)

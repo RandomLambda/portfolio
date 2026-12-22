@@ -4,7 +4,6 @@ import java.text.DecimalFormat;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +25,7 @@ import org.eclipse.swt.widgets.Display;
 
 import name.abuchen.portfolio.model.Classification;
 import name.abuchen.portfolio.model.InvestmentVehicle;
+import name.abuchen.portfolio.model.WeightDistribution;
 import name.abuchen.portfolio.snapshot.Aggregation;
 import name.abuchen.portfolio.snapshot.Aggregation.Period;
 import name.abuchen.portfolio.snapshot.AssetPosition;
@@ -42,27 +42,6 @@ import name.abuchen.portfolio.util.Interval;
 
 public abstract class AbstractStackedChartViewer extends AbstractChartPage implements ReportingPeriodListener
 {
-    protected static class VehicleBuilder
-    {
-        private List<Integer> weights = new ArrayList<>();
-        private List<SeriesBuilder> series = new ArrayList<>();
-
-        public void add(int weight, SeriesBuilder series)
-        {
-            this.weights.add(weight);
-            this.series.add(series);
-        }
-
-        public void book(int index, AssetPosition pos)
-        {
-            long value = pos.getValuation().getAmount();
-
-            for (int ii = 0; ii < weights.size(); ii++)
-                series.get(ii).book(index, value * weights.get(ii) / Classification.ONE_HUNDRED_PERCENT);
-        }
-
-    }
-
     protected static class SeriesBuilder implements Comparable<SeriesBuilder>
     {
         private TaxonomyNode node;
@@ -238,7 +217,7 @@ public abstract class AbstractStackedChartViewer extends AbstractChartPage imple
 
     private void updateChart()
     {
-        final Map<InvestmentVehicle, VehicleBuilder> vehicle2builder = new HashMap<>();
+        final WeightDistribution<SeriesBuilder> distribution = new WeightDistribution<>();
         final Map<TaxonomyNode, SeriesBuilder> node2series = new LinkedHashMap<>();
         final List<LocalDate> dates = getDates();
 
@@ -247,20 +226,18 @@ public abstract class AbstractStackedChartViewer extends AbstractChartPage imple
             {
                 node2series.put(node, new SeriesBuilder(node, dates.size()));
             }
+            else if (node.getParent().isUnassignedCategory())
+            {
+                // what is unassigned depends on the date
+                distribution.include(node.getAssignment().getInvestmentVehicle());
+            }
             else
             {
-                InvestmentVehicle vehicle = node.getAssignment().getInvestmentVehicle();
-
-                VehicleBuilder builder = vehicle2builder.get(vehicle);
-                if (builder == null)
-                {
-                    builder = new VehicleBuilder();
-                    vehicle2builder.put(vehicle, builder);
-                }
-
-                builder.add(node.getWeight(), node2series.get(node.getParent()));
+                distribution.add(node2series.get(node.getParent()), node.getAssignment());
             }
         });
+
+        final SeriesBuilder unassignedSeries = node2series.get(getModel().getUnassignedNode());
 
         final long[] totals = new long[dates.size()];
 
@@ -273,11 +250,16 @@ public abstract class AbstractStackedChartViewer extends AbstractChartPage imple
 
             Map<InvestmentVehicle, AssetPosition> p = snapshot.getPositionsByVehicle();
 
-            for (Map.Entry<InvestmentVehicle, VehicleBuilder> entry : vehicle2builder.entrySet())
+            for (InvestmentVehicle vehicle : distribution.getVehicles())
             {
-                AssetPosition pos = p.get(entry.getKey());
-                if (pos != null)
-                    entry.getValue().book(index, pos);
+                AssetPosition pos = p.get(vehicle);
+                if (pos == null)
+                    continue;
+
+                long value = pos.getValuation().getAmount();
+                int column = index;
+                distribution.forEachShare(vehicle, current, unassignedSeries, (series, weight) -> series.book(column,
+                                value * weight / Classification.ONE_HUNDRED_PERCENT));
             }
 
             index++;

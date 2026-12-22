@@ -33,6 +33,7 @@ import org.eclipse.jface.viewers.Viewer;
 import org.eclipse.jface.viewers.ViewerDropAdapter;
 import org.eclipse.jface.viewers.ViewerFilter;
 import org.eclipse.jface.window.ToolTip;
+import org.eclipse.jface.window.Window;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.dnd.DND;
 import org.eclipse.swt.dnd.DragSourceAdapter;
@@ -52,12 +53,14 @@ import name.abuchen.portfolio.model.Classification.Assignment;
 import name.abuchen.portfolio.model.InvestmentVehicle;
 import name.abuchen.portfolio.model.Named;
 import name.abuchen.portfolio.model.Security;
+import name.abuchen.portfolio.model.WeightTimeline;
 import name.abuchen.portfolio.money.CurrencyConverter;
 import name.abuchen.portfolio.money.ExchangeRate;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.ui.Images;
 import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.UIConstants;
+import name.abuchen.portfolio.ui.dialogs.WeightHistoryDialog;
 import name.abuchen.portfolio.ui.dnd.SecurityTransfer;
 import name.abuchen.portfolio.ui.editor.AbstractFinanceView;
 import name.abuchen.portfolio.ui.editor.PortfolioPart;
@@ -598,7 +601,18 @@ import name.abuchen.portfolio.util.TextUtil;
             public Image getImage(Object element)
             {
                 TaxonomyNode node = (TaxonomyNode) element;
-                return node.isAssignment() && getModel().hasWeightError(node) ? Images.QUICKFIX.image() : null;
+                if (!node.isAssignment())
+                    return null;
+                if (getModel().hasWeightError(node))
+                    return Images.QUICKFIX.image();
+                return getModel().hasWeightHistory(node.getBackingInvestmentVehicle()) ? Images.CLOCK.image() : null;
+            }
+
+            @Override
+            public String getToolTipText(Object element)
+            {
+                TaxonomyNode node = (TaxonomyNode) element;
+                return node.isAssignment() ? describeWeightHistory(node) : null;
             }
 
         });
@@ -611,10 +625,69 @@ import name.abuchen.portfolio.util.TextUtil;
                     return false;
                 if (((TaxonomyNode) element).isClassification())
                     return false;
+                // weights that change over time are edited in their own dialog
+                if (getModel().hasWeightHistory(((TaxonomyNode) element).getBackingInvestmentVehicle()))
+                    return false;
                 return super.canEdit(element);
             }
         }.addListener(this::onWeightModified).attachTo(column);
         support.addColumn(column);
+    }
+
+    /* the weights of the node on each date they change, or null */
+    private String describeWeightHistory(TaxonomyNode node)
+    {
+        var vehicle = node.getBackingInvestmentVehicle();
+        if (!getModel().hasWeightHistory(vehicle))
+            return null;
+
+        var timeline = WeightTimeline.of(getModel().getTaxonomy(), vehicle);
+        var isUnassigned = node.getParent().isUnassignedCategory();
+
+        var tooltip = new StringJoiner("\n"); //$NON-NLS-1$
+        tooltip.add(Messages.LabelWeightChangesOverTime);
+
+        for (var date : timeline.getDates())
+        {
+            int weight = isUnassigned ? Classification.ONE_HUNDRED_PERCENT - timeline.getTotal(date)
+                            : timeline.getWeight(node.getParent().getClassification(), date);
+            var from = WeightTimeline.BEGINNING.equals(date) ? Messages.LabelWeightHistoryBeginning
+                            : Values.Date.format(date);
+            tooltip.add(from + ": " + Values.WeightPercent.format(Math.max(weight, 0))); //$NON-NLS-1$
+        }
+
+        return tooltip.toString();
+    }
+
+    private void doEditWeightHistory(TaxonomyNode node)
+    {
+        var vehicle = node.getBackingInvestmentVehicle();
+        var taxonomy = getModel().getTaxonomy();
+
+        var dialog = new WeightHistoryDialog(getNodeViewer().getControl().getShell(), taxonomy, vehicle.getName(),
+                        WeightTimeline.of(taxonomy, vehicle));
+        if (dialog.open() != Window.OK)
+            return;
+
+        WeightTimeline.apply(dialog.getTimeline(), taxonomy, vehicle);
+        getModel().assignmentsChanged(vehicle);
+    }
+
+    private void doRemoveAssignment(TaxonomyNode node)
+    {
+        if (node.getAssignment().hasHistory())
+        {
+            // remove all periods, also if today's weight is zero
+            node.getParent().removeChild(node);
+            getModel().assignmentsChanged(node.getBackingInvestmentVehicle());
+        }
+        else
+        {
+            int oldWeight = node.getWeight();
+            node.setWeight(0);
+            doChangeAssignmentWeight(node, oldWeight);
+            onTaxnomyNodeEdited(getModel().getVirtualRootNode());
+        }
     }
 
     protected void addActualColumns(ShowHideColumnHelper support)
@@ -912,15 +985,12 @@ import name.abuchen.portfolio.util.TextUtil;
         }
         else
         {
+            manager.add(new SimpleAction(Messages.MenuTaxonomyWeightHistory, a -> doEditWeightHistory(node)));
+
             // node is assignment, but not in unassigned category
             if (!node.getParent().isUnassignedCategory())
             {
-                manager.add(new SimpleAction(Messages.MenuTaxonomyAssignmentRemove, a -> {
-                    int oldWeight = node.getWeight();
-                    node.setWeight(0);
-                    doChangeAssignmentWeight(node, oldWeight);
-                    onTaxnomyNodeEdited(getModel().getVirtualRootNode());
-                }));
+                manager.add(new SimpleAction(Messages.MenuTaxonomyAssignmentRemove, a -> doRemoveAssignment(node)));
             }
 
             Security security = node.getBackingSecurity();

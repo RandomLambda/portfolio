@@ -16,6 +16,7 @@ import name.abuchen.portfolio.model.Classification.Assignment;
 import name.abuchen.portfolio.model.InvestmentVehicle;
 import name.abuchen.portfolio.model.Named;
 import name.abuchen.portfolio.model.Security;
+import name.abuchen.portfolio.model.Taxonomy;
 import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.util.Colors;
@@ -554,6 +555,25 @@ public abstract class TaxonomyNode implements Adaptable
             InvestmentVehicle investmentVehicle = getAssignment().getInvestmentVehicle();
             TaxonomyNode sibling = target.getChildByInvestmentVehicle(investmentVehicle);
 
+            if (target.isUnassignedCategory())
+            {
+                // only today's weight can become unassigned
+                if (getAssignment().hasHistory())
+                {
+                    getAssignment().clearHistory();
+
+                    if (getWeight() == 0)
+                    {
+                        getParent().removeChild(this);
+                        return;
+                    }
+                }
+            }
+            else if (getParent().isUnassignedCategory() && fillFreeShare(classification, sibling))
+            {
+                return;
+            }
+
             if (sibling != null)
             {
                 sibling.absorb(this);
@@ -585,6 +605,48 @@ public abstract class TaxonomyNode implements Adaptable
 
         for (int ii = 0; ii < siblings.size(); ii++)
             siblings.get(ii).setRank(ii);
+    }
+
+    /*
+     * The unassigned share moves into a taxonomy in which the weights of the
+     * vehicle change over time: add no more than is free on each date. Returns
+     * true if the share has been merged into the sibling.
+     */
+    private boolean fillFreeShare(Classification target, TaxonomyNode sibling)
+    {
+        InvestmentVehicle vehicle = getAssignment().getInvestmentVehicle();
+
+        Classification root = target;
+        while (root.getParent() != null)
+            root = root.getParent();
+
+        List<Assignment> assigned = new ArrayList<>();
+        root.accept(new Taxonomy.Visitor()
+        {
+            @Override
+            public void visit(Classification classification, Assignment assignment)
+            {
+                if (assignment.getInvestmentVehicle().equals(vehicle))
+                    assigned.add(assignment);
+            }
+        });
+
+        if (assigned.stream().noneMatch(Assignment::hasHistory))
+            return false;
+
+        int share = getWeight();
+
+        if (sibling != null)
+        {
+            sibling.getAssignment().addUnassignedShare(share, assigned);
+            getParent().removeChild(this);
+            return true;
+        }
+
+        getAssignment().setWeight(0);
+        assigned.add(getAssignment());
+        getAssignment().addUnassignedShare(share, assigned);
+        return false;
     }
 
     /* package */void insertAfter(TaxonomyNode target)
@@ -629,8 +691,10 @@ public abstract class TaxonomyNode implements Adaptable
 
         node.getParent().removeChild(node);
 
-        int weight = Math.min(getWeight() + node.getWeight(), Classification.ONE_HUNDRED_PERCENT);
-        setWeight(weight);
+        if (getParent().isUnassignedCategory())
+            setWeight(Math.min(getWeight() + node.getWeight(), Classification.ONE_HUNDRED_PERCENT));
+        else
+            getAssignment().addWeights(node.getAssignment(), Classification.ONE_HUNDRED_PERCENT);
     }
 
     /* package */int getTopRank()
