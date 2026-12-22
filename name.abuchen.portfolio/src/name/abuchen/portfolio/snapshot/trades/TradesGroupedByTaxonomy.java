@@ -72,6 +72,10 @@ public class TradesGroupedByTaxonomy
                 if (classification.getParent() == null) // skip root
                     return;
 
+                // no empty entry for a classification the security has left
+                if (assignment.getWeight() == 0 && assignment.hasHistory())
+                    return;
+
                 InvestmentVehicle vehicle = assignment.getInvestmentVehicle();
                 if (!(vehicle instanceof Security))
                     return;

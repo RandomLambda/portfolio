@@ -224,7 +224,7 @@ public class EarningsByTaxonomyChartWidget extends CircularChartWidget<Map<Inves
             for (Assignment assignment : assignments)
             {
                 Item item = vehicle2money.get(assignment.getInvestmentVehicle());
-                if (item == null || item.value() == 0)
+                if (item == null || item.value() == 0 || assignment.getWeight() == 0)
                     continue;
 
                 long value = item.value();

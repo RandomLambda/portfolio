@@ -4,6 +4,7 @@ import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.number.IsCloseTo.closeTo;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -20,6 +21,7 @@ import name.abuchen.portfolio.model.Account;
 import name.abuchen.portfolio.model.Classification;
 import name.abuchen.portfolio.model.Classification.Assignment;
 import name.abuchen.portfolio.model.Client;
+import name.abuchen.portfolio.model.DatedValues;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.Taxonomy;
 import name.abuchen.portfolio.money.Values;
@@ -93,6 +95,21 @@ public class TradesGroupedByTaxonomyWeightTest
         assign("one", 0);
 
         assertThat(profits(trades), is(Map.of(Classification.UNASSIGNED_ID, Values.Amount.factorize(200))));
+    }
+
+    @Test
+    public void testThatALeftClassificationIsOmitted() throws TradeCollectorException
+    {
+        var trades = closedTrade();
+        var left = new Assignment(security);
+        left.setHistory(10000, List.of(new DatedValues.Entry<>(LocalDate.parse("2016-01-01"), 0)));
+        taxonomy.getClassificationById("one").addAssignment(left);
+
+        var grouped = new TradesGroupedByTaxonomy(taxonomy, trades, new TestCurrencyConverter()).asList();
+
+        assertThat(grouped.stream().map(c -> c.getTaxonomyClassification().getId()).toList(),
+                        is(List.of(Classification.UNASSIGNED_ID)));
+        assertThat(grouped.get(0).getTotalProfitLoss().getAmount(), is(Values.Amount.factorize(200)));
     }
 
     @Test

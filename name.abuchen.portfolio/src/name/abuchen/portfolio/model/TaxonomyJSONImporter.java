@@ -183,7 +183,8 @@ public class TaxonomyJSONImporter
         {
             Gson gson = new Gson();
             Map<String, Object> jsonData = gson.fromJson(reader, new TypeToken<Map<String, Object>>()
-            {}.getType());
+            {
+            }.getType());
 
             return importTaxonomy(jsonData);
         }
