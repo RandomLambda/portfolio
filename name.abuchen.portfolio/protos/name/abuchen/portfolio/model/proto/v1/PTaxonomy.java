@@ -95,6 +95,50 @@ private static final long serialVersionUID = 0L;
      */
     name.abuchen.portfolio.model.proto.v1.PKeyValueOrBuilder getDataOrBuilder(
         int index);
+
+    /**
+     * <pre>
+     * changes of the weight; 'weight' is valid before the first entry
+     * </pre>
+     *
+     * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+     */
+    java.util.List<name.abuchen.portfolio.model.proto.v1.PDatedValue> 
+        getHistoryList();
+    /**
+     * <pre>
+     * changes of the weight; 'weight' is valid before the first entry
+     * </pre>
+     *
+     * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+     */
+    name.abuchen.portfolio.model.proto.v1.PDatedValue getHistory(int index);
+    /**
+     * <pre>
+     * changes of the weight; 'weight' is valid before the first entry
+     * </pre>
+     *
+     * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+     */
+    int getHistoryCount();
+    /**
+     * <pre>
+     * changes of the weight; 'weight' is valid before the first entry
+     * </pre>
+     *
+     * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+     */
+    java.util.List<? extends name.abuchen.portfolio.model.proto.v1.PDatedValueOrBuilder> 
+        getHistoryOrBuilderList();
+    /**
+     * <pre>
+     * changes of the weight; 'weight' is valid before the first entry
+     * </pre>
+     *
+     * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+     */
+    name.abuchen.portfolio.model.proto.v1.PDatedValueOrBuilder getHistoryOrBuilder(
+        int index);
   }
   /**
    * Protobuf type {@code name.abuchen.portfolio.PTaxonomy.Assignment}
@@ -111,6 +155,7 @@ private static final long serialVersionUID = 0L;
     private Assignment() {
       investmentVehicle_ = "";
       data_ = java.util.Collections.emptyList();
+      history_ = java.util.Collections.emptyList();
     }
 
     @java.lang.Override
@@ -235,6 +280,67 @@ private static final long serialVersionUID = 0L;
       return data_.get(index);
     }
 
+    public static final int HISTORY_FIELD_NUMBER = 5;
+    @SuppressWarnings("serial")
+    private java.util.List<name.abuchen.portfolio.model.proto.v1.PDatedValue> history_;
+    /**
+     * <pre>
+     * changes of the weight; 'weight' is valid before the first entry
+     * </pre>
+     *
+     * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+     */
+    @java.lang.Override
+    public java.util.List<name.abuchen.portfolio.model.proto.v1.PDatedValue> getHistoryList() {
+      return history_;
+    }
+    /**
+     * <pre>
+     * changes of the weight; 'weight' is valid before the first entry
+     * </pre>
+     *
+     * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+     */
+    @java.lang.Override
+    public java.util.List<? extends name.abuchen.portfolio.model.proto.v1.PDatedValueOrBuilder> 
+        getHistoryOrBuilderList() {
+      return history_;
+    }
+    /**
+     * <pre>
+     * changes of the weight; 'weight' is valid before the first entry
+     * </pre>
+     *
+     * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+     */
+    @java.lang.Override
+    public int getHistoryCount() {
+      return history_.size();
+    }
+    /**
+     * <pre>
+     * changes of the weight; 'weight' is valid before the first entry
+     * </pre>
+     *
+     * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+     */
+    @java.lang.Override
+    public name.abuchen.portfolio.model.proto.v1.PDatedValue getHistory(int index) {
+      return history_.get(index);
+    }
+    /**
+     * <pre>
+     * changes of the weight; 'weight' is valid before the first entry
+     * </pre>
+     *
+     * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+     */
+    @java.lang.Override
+    public name.abuchen.portfolio.model.proto.v1.PDatedValueOrBuilder getHistoryOrBuilder(
+        int index) {
+      return history_.get(index);
+    }
+
     private byte memoizedIsInitialized = -1;
     @java.lang.Override
     public final boolean isInitialized() {
@@ -261,6 +367,9 @@ private static final long serialVersionUID = 0L;
       for (int i = 0; i < data_.size(); i++) {
         output.writeMessage(4, data_.get(i));
       }
+      for (int i = 0; i < history_.size(); i++) {
+        output.writeMessage(5, history_.get(i));
+      }
       getUnknownFields().writeTo(output);
     }
 
@@ -285,6 +394,10 @@ private static final long serialVersionUID = 0L;
         size += com.google.protobuf.CodedOutputStream
           .computeMessageSize(4, data_.get(i));
       }
+      for (int i = 0; i < history_.size(); i++) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeMessageSize(5, history_.get(i));
+      }
       size += getUnknownFields().getSerializedSize();
       memoizedSize = size;
       return size;
@@ -308,6 +421,8 @@ private static final long serialVersionUID = 0L;
           != other.getRank()) return false;
       if (!getDataList()
           .equals(other.getDataList())) return false;
+      if (!getHistoryList()
+          .equals(other.getHistoryList())) return false;
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -328,6 +443,10 @@ private static final long serialVersionUID = 0L;
       if (getDataCount() > 0) {
         hash = (37 * hash) + DATA_FIELD_NUMBER;
         hash = (53 * hash) + getDataList().hashCode();
+      }
+      if (getHistoryCount() > 0) {
+        hash = (37 * hash) + HISTORY_FIELD_NUMBER;
+        hash = (53 * hash) + getHistoryList().hashCode();
       }
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
@@ -468,6 +587,13 @@ private static final long serialVersionUID = 0L;
           dataBuilder_.clear();
         }
         bitField0_ = (bitField0_ & ~0x00000008);
+        if (historyBuilder_ == null) {
+          history_ = java.util.Collections.emptyList();
+        } else {
+          history_ = null;
+          historyBuilder_.clear();
+        }
+        bitField0_ = (bitField0_ & ~0x00000010);
         return this;
       }
 
@@ -509,6 +635,15 @@ private static final long serialVersionUID = 0L;
           result.data_ = data_;
         } else {
           result.data_ = dataBuilder_.build();
+        }
+        if (historyBuilder_ == null) {
+          if (((bitField0_ & 0x00000010) != 0)) {
+            history_ = java.util.Collections.unmodifiableList(history_);
+            bitField0_ = (bitField0_ & ~0x00000010);
+          }
+          result.history_ = history_;
+        } else {
+          result.history_ = historyBuilder_.build();
         }
       }
 
@@ -574,6 +709,32 @@ private static final long serialVersionUID = 0L;
             }
           }
         }
+        if (historyBuilder_ == null) {
+          if (!other.history_.isEmpty()) {
+            if (history_.isEmpty()) {
+              history_ = other.history_;
+              bitField0_ = (bitField0_ & ~0x00000010);
+            } else {
+              ensureHistoryIsMutable();
+              history_.addAll(other.history_);
+            }
+            onChanged();
+          }
+        } else {
+          if (!other.history_.isEmpty()) {
+            if (historyBuilder_.isEmpty()) {
+              historyBuilder_.dispose();
+              historyBuilder_ = null;
+              history_ = other.history_;
+              bitField0_ = (bitField0_ & ~0x00000010);
+              historyBuilder_ = 
+                com.google.protobuf.GeneratedMessageV3.alwaysUseFieldBuilders ?
+                   getHistoryFieldBuilder() : null;
+            } else {
+              historyBuilder_.addAllMessages(other.history_);
+            }
+          }
+        }
         this.mergeUnknownFields(other.getUnknownFields());
         onChanged();
         return this;
@@ -628,6 +789,19 @@ private static final long serialVersionUID = 0L;
                 }
                 break;
               } // case 34
+              case 42: {
+                name.abuchen.portfolio.model.proto.v1.PDatedValue m =
+                    input.readMessage(
+                        name.abuchen.portfolio.model.proto.v1.PDatedValue.parser(),
+                        extensionRegistry);
+                if (historyBuilder_ == null) {
+                  ensureHistoryIsMutable();
+                  history_.add(m);
+                } else {
+                  historyBuilder_.addMessage(m);
+                }
+                break;
+              } // case 42
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -1019,6 +1193,318 @@ private static final long serialVersionUID = 0L;
           data_ = null;
         }
         return dataBuilder_;
+      }
+
+      private java.util.List<name.abuchen.portfolio.model.proto.v1.PDatedValue> history_ =
+        java.util.Collections.emptyList();
+      private void ensureHistoryIsMutable() {
+        if (!((bitField0_ & 0x00000010) != 0)) {
+          history_ = new java.util.ArrayList<name.abuchen.portfolio.model.proto.v1.PDatedValue>(history_);
+          bitField0_ |= 0x00000010;
+         }
+      }
+
+      private com.google.protobuf.RepeatedFieldBuilderV3<
+          name.abuchen.portfolio.model.proto.v1.PDatedValue, name.abuchen.portfolio.model.proto.v1.PDatedValue.Builder, name.abuchen.portfolio.model.proto.v1.PDatedValueOrBuilder> historyBuilder_;
+
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public java.util.List<name.abuchen.portfolio.model.proto.v1.PDatedValue> getHistoryList() {
+        if (historyBuilder_ == null) {
+          return java.util.Collections.unmodifiableList(history_);
+        } else {
+          return historyBuilder_.getMessageList();
+        }
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public int getHistoryCount() {
+        if (historyBuilder_ == null) {
+          return history_.size();
+        } else {
+          return historyBuilder_.getCount();
+        }
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public name.abuchen.portfolio.model.proto.v1.PDatedValue getHistory(int index) {
+        if (historyBuilder_ == null) {
+          return history_.get(index);
+        } else {
+          return historyBuilder_.getMessage(index);
+        }
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public Builder setHistory(
+          int index, name.abuchen.portfolio.model.proto.v1.PDatedValue value) {
+        if (historyBuilder_ == null) {
+          if (value == null) {
+            throw new NullPointerException();
+          }
+          ensureHistoryIsMutable();
+          history_.set(index, value);
+          onChanged();
+        } else {
+          historyBuilder_.setMessage(index, value);
+        }
+        return this;
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public Builder setHistory(
+          int index, name.abuchen.portfolio.model.proto.v1.PDatedValue.Builder builderForValue) {
+        if (historyBuilder_ == null) {
+          ensureHistoryIsMutable();
+          history_.set(index, builderForValue.build());
+          onChanged();
+        } else {
+          historyBuilder_.setMessage(index, builderForValue.build());
+        }
+        return this;
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public Builder addHistory(name.abuchen.portfolio.model.proto.v1.PDatedValue value) {
+        if (historyBuilder_ == null) {
+          if (value == null) {
+            throw new NullPointerException();
+          }
+          ensureHistoryIsMutable();
+          history_.add(value);
+          onChanged();
+        } else {
+          historyBuilder_.addMessage(value);
+        }
+        return this;
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public Builder addHistory(
+          int index, name.abuchen.portfolio.model.proto.v1.PDatedValue value) {
+        if (historyBuilder_ == null) {
+          if (value == null) {
+            throw new NullPointerException();
+          }
+          ensureHistoryIsMutable();
+          history_.add(index, value);
+          onChanged();
+        } else {
+          historyBuilder_.addMessage(index, value);
+        }
+        return this;
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public Builder addHistory(
+          name.abuchen.portfolio.model.proto.v1.PDatedValue.Builder builderForValue) {
+        if (historyBuilder_ == null) {
+          ensureHistoryIsMutable();
+          history_.add(builderForValue.build());
+          onChanged();
+        } else {
+          historyBuilder_.addMessage(builderForValue.build());
+        }
+        return this;
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public Builder addHistory(
+          int index, name.abuchen.portfolio.model.proto.v1.PDatedValue.Builder builderForValue) {
+        if (historyBuilder_ == null) {
+          ensureHistoryIsMutable();
+          history_.add(index, builderForValue.build());
+          onChanged();
+        } else {
+          historyBuilder_.addMessage(index, builderForValue.build());
+        }
+        return this;
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public Builder addAllHistory(
+          java.lang.Iterable<? extends name.abuchen.portfolio.model.proto.v1.PDatedValue> values) {
+        if (historyBuilder_ == null) {
+          ensureHistoryIsMutable();
+          com.google.protobuf.AbstractMessageLite.Builder.addAll(
+              values, history_);
+          onChanged();
+        } else {
+          historyBuilder_.addAllMessages(values);
+        }
+        return this;
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public Builder clearHistory() {
+        if (historyBuilder_ == null) {
+          history_ = java.util.Collections.emptyList();
+          bitField0_ = (bitField0_ & ~0x00000010);
+          onChanged();
+        } else {
+          historyBuilder_.clear();
+        }
+        return this;
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public Builder removeHistory(int index) {
+        if (historyBuilder_ == null) {
+          ensureHistoryIsMutable();
+          history_.remove(index);
+          onChanged();
+        } else {
+          historyBuilder_.remove(index);
+        }
+        return this;
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public name.abuchen.portfolio.model.proto.v1.PDatedValue.Builder getHistoryBuilder(
+          int index) {
+        return getHistoryFieldBuilder().getBuilder(index);
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public name.abuchen.portfolio.model.proto.v1.PDatedValueOrBuilder getHistoryOrBuilder(
+          int index) {
+        if (historyBuilder_ == null) {
+          return history_.get(index);  } else {
+          return historyBuilder_.getMessageOrBuilder(index);
+        }
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public java.util.List<? extends name.abuchen.portfolio.model.proto.v1.PDatedValueOrBuilder> 
+           getHistoryOrBuilderList() {
+        if (historyBuilder_ != null) {
+          return historyBuilder_.getMessageOrBuilderList();
+        } else {
+          return java.util.Collections.unmodifiableList(history_);
+        }
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public name.abuchen.portfolio.model.proto.v1.PDatedValue.Builder addHistoryBuilder() {
+        return getHistoryFieldBuilder().addBuilder(
+            name.abuchen.portfolio.model.proto.v1.PDatedValue.getDefaultInstance());
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public name.abuchen.portfolio.model.proto.v1.PDatedValue.Builder addHistoryBuilder(
+          int index) {
+        return getHistoryFieldBuilder().addBuilder(
+            index, name.abuchen.portfolio.model.proto.v1.PDatedValue.getDefaultInstance());
+      }
+      /**
+       * <pre>
+       * changes of the weight; 'weight' is valid before the first entry
+       * </pre>
+       *
+       * <code>repeated .name.abuchen.portfolio.PDatedValue history = 5;</code>
+       */
+      public java.util.List<name.abuchen.portfolio.model.proto.v1.PDatedValue.Builder> 
+           getHistoryBuilderList() {
+        return getHistoryFieldBuilder().getBuilderList();
+      }
+      private com.google.protobuf.RepeatedFieldBuilderV3<
+          name.abuchen.portfolio.model.proto.v1.PDatedValue, name.abuchen.portfolio.model.proto.v1.PDatedValue.Builder, name.abuchen.portfolio.model.proto.v1.PDatedValueOrBuilder> 
+          getHistoryFieldBuilder() {
+        if (historyBuilder_ == null) {
+          historyBuilder_ = new com.google.protobuf.RepeatedFieldBuilderV3<
+              name.abuchen.portfolio.model.proto.v1.PDatedValue, name.abuchen.portfolio.model.proto.v1.PDatedValue.Builder, name.abuchen.portfolio.model.proto.v1.PDatedValueOrBuilder>(
+                  history_,
+                  ((bitField0_ & 0x00000010) != 0),
+                  getParentForChildren(),
+                  isClean());
+          history_ = null;
+        }
+        return historyBuilder_;
       }
       @java.lang.Override
       public final Builder setUnknownFields(

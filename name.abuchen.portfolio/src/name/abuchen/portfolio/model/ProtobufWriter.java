@@ -704,6 +704,7 @@ import name.abuchen.portfolio.money.Money;
                     assignment.setRank(newAssignment.getRank());
 
                     assignment.setProtobufData(newAssignment.getDataList());
+                    assignment.setProtobufHistory(newAssignment.getHistoryList());
 
                     classification.addAssignment(assignment);
                 }
@@ -1259,10 +1260,11 @@ import name.abuchen.portfolio.money.Money;
                 {
                     PTaxonomy.Assignment.Builder newAssignment = PTaxonomy.Assignment.newBuilder();
                     newAssignment.setInvestmentVehicle(assignment.getInvestmentVehicle().getUUID());
-                    newAssignment.setWeight(assignment.getWeight());
+                    newAssignment.setWeight(assignment.getInitialWeight());
                     newAssignment.setRank(assignment.getRank());
 
                     newAssignment.addAllData(assignment.getProtobufData());
+                    newAssignment.addAllHistory(assignment.getProtobufHistory());
 
                     newClassification.addAssignments(newAssignment);
                 }

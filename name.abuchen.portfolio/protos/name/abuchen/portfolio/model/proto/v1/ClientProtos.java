@@ -30,6 +30,11 @@ public final class ClientProtos {
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
       internal_static_name_abuchen_portfolio_PAnyValue_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_name_abuchen_portfolio_PDatedValue_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_name_abuchen_portfolio_PDatedValue_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_name_abuchen_portfolio_PKeyValue_descriptor;
   static final 
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
@@ -194,166 +199,169 @@ public final class ClientProtos {
       "ng\030\002 \001(\tH\000\022\017\n\005int32\030\003 \001(\005H\000\022\017\n\005int64\030\004 \001" +
       "(\003H\000\022\020\n\006double\030\005 \001(\001H\000\022\016\n\004bool\030\006 \001(\010H\000\022+" +
       "\n\003map\030\007 \001(\0132\034.name.abuchen.portfolio.PMa" +
-      "pH\000B\006\n\004kind\"J\n\tPKeyValue\022\013\n\003key\030\001 \001(\t\0220\n" +
-      "\005value\030\002 \001(\0132!.name.abuchen.portfolio.PA" +
-      "nyValue\":\n\004PMap\0222\n\007entries\030\001 \003(\0132!.name." +
-      "abuchen.portfolio.PKeyValue\"/\n\020PHistoric" +
-      "alPrice\022\014\n\004date\030\001 \001(\003\022\r\n\005close\030\002 \001(\003\"^\n\024" +
-      "PFullHistoricalPrice\022\014\n\004date\030\001 \001(\003\022\r\n\005cl" +
-      "ose\030\002 \001(\003\022\014\n\004high\030\003 \001(\003\022\013\n\003low\030\004 \001(\003\022\016\n\006" +
-      "volume\030\005 \001(\003\"\344\001\n\016PSecurityEvent\0229\n\004type\030" +
-      "\001 \001(\0162+.name.abuchen.portfolio.PSecurity" +
-      "Event.Type\022\014\n\004date\030\002 \001(\003\022\017\n\007details\030\003 \001(" +
-      "\t\022/\n\004data\030\004 \003(\0132!.name.abuchen.portfolio" +
-      ".PAnyValue\022\016\n\006source\030\005 \001(\t\"7\n\004Type\022\017\n\013ST" +
-      "OCK_SPLIT\020\000\022\010\n\004NOTE\020\001\022\024\n\020DIVIDEND_PAYMEN" +
-      "T\020\002\"\325\006\n\tPSecurity\022\014\n\004uuid\030\001 \001(\t\022\025\n\010onlin" +
-      "eId\030\002 \001(\tH\000\210\001\001\022\014\n\004name\030\003 \001(\t\022\031\n\014currency" +
-      "Code\030\004 \001(\tH\001\210\001\001\022\037\n\022targetCurrencyCode\030\005 " +
-      "\001(\tH\002\210\001\001\022\021\n\004note\030\006 \001(\tH\003\210\001\001\022\021\n\004isin\030\007 \001(" +
-      "\tH\004\210\001\001\022\031\n\014tickerSymbol\030\010 \001(\tH\005\210\001\001\022\020\n\003wkn" +
-      "\030\t \001(\tH\006\210\001\001\022\025\n\010calendar\030\n \001(\tH\007\210\001\001\022\021\n\004fe" +
-      "ed\030\013 \001(\tH\010\210\001\001\022\024\n\007feedURL\030\014 \001(\tH\t\210\001\001\0228\n\006p" +
-      "rices\030\r \003(\0132(.name.abuchen.portfolio.PHi" +
-      "storicalPrice\022\027\n\nlatestFeed\030\016 \001(\tH\n\210\001\001\022\032" +
-      "\n\rlatestFeedURL\030\017 \001(\tH\013\210\001\001\022A\n\006latest\030\020 \001" +
-      "(\0132,.name.abuchen.portfolio.PFullHistori" +
-      "calPriceH\014\210\001\001\0225\n\nattributes\030\021 \003(\0132!.name" +
-      ".abuchen.portfolio.PKeyValue\0226\n\006events\030\022" +
-      " \003(\0132&.name.abuchen.portfolio.PSecurityE" +
-      "vent\0225\n\nproperties\030\023 \003(\0132!.name.abuchen." +
-      "portfolio.PKeyValue\022\021\n\tisRetired\030\024 \001(\010\022-" +
-      "\n\tupdatedAt\030\025 \001(\0132\032.google.protobuf.Time" +
-      "stampB\013\n\t_onlineIdB\017\n\r_currencyCodeB\025\n\023_" +
-      "targetCurrencyCodeB\007\n\005_noteB\007\n\005_isinB\017\n\r" +
-      "_tickerSymbolB\006\n\004_wknB\013\n\t_calendarB\007\n\005_f" +
-      "eedB\n\n\010_feedURLB\r\n\013_latestFeedB\020\n\016_lates" +
-      "tFeedURLB\t\n\007_latest\".\n\nPWatchlist\022\014\n\004nam" +
-      "e\030\001 \001(\t\022\022\n\nsecurities\030\002 \003(\t\"\321\001\n\010PAccount" +
-      "\022\014\n\004uuid\030\001 \001(\t\022\014\n\004name\030\002 \001(\t\022\024\n\014currency" +
-      "Code\030\003 \001(\t\022\021\n\004note\030\004 \001(\tH\000\210\001\001\022\021\n\tisRetir" +
-      "ed\030\005 \001(\010\0225\n\nattributes\030\006 \003(\0132!.name.abuc" +
-      "hen.portfolio.PKeyValue\022-\n\tupdatedAt\030\007 \001" +
-      "(\0132\032.google.protobuf.TimestampB\007\n\005_note\"" +
-      "\361\001\n\nPPortfolio\022\014\n\004uuid\030\001 \001(\t\022\014\n\004name\030\002 \001" +
-      "(\t\022\021\n\004note\030\003 \001(\tH\000\210\001\001\022\021\n\tisRetired\030\004 \001(\010" +
-      "\022\035\n\020referenceAccount\030\005 \001(\tH\001\210\001\001\0225\n\nattri" +
-      "butes\030\006 \003(\0132!.name.abuchen.portfolio.PKe" +
-      "yValue\022-\n\tupdatedAt\030\007 \001(\0132\032.google.proto" +
-      "buf.TimestampB\007\n\005_noteB\023\n\021_referenceAcco" +
-      "unt\"\307\002\n\020PTransactionUnit\022;\n\004type\030\001 \001(\0162-" +
-      ".name.abuchen.portfolio.PTransactionUnit" +
-      ".Type\022\016\n\006amount\030\002 \001(\003\022\024\n\014currencyCode\030\003 " +
-      "\001(\t\022\025\n\010fxAmount\030\004 \001(\003H\000\210\001\001\022\033\n\016fxCurrency" +
-      "Code\030\005 \001(\tH\001\210\001\001\022@\n\014fxRateToBase\030\006 \001(\0132%." +
-      "name.abuchen.portfolio.PDecimalValueH\002\210\001" +
-      "\001\")\n\004Type\022\017\n\013GROSS_VALUE\020\000\022\007\n\003TAX\020\001\022\007\n\003F" +
-      "EE\020\002B\013\n\t_fxAmountB\021\n\017_fxCurrencyCodeB\017\n\r" +
-      "_fxRateToBase\"\340\007\n\014PTransaction\022\014\n\004uuid\030\001" +
-      " \001(\t\0227\n\004type\030\002 \001(\0162).name.abuchen.portfo" +
-      "lio.PTransaction.Type\022\024\n\007account\030\003 \001(\tH\000" +
-      "\210\001\001\022\026\n\tportfolio\030\004 \001(\tH\001\210\001\001\022\031\n\014otherAcco" +
-      "unt\030\005 \001(\tH\002\210\001\001\022\033\n\016otherPortfolio\030\006 \001(\tH\003" +
-      "\210\001\001\022\026\n\totherUuid\030\007 \001(\tH\004\210\001\001\0227\n\016otherUpda" +
-      "tedAt\030\010 \001(\0132\032.google.protobuf.TimestampH" +
-      "\005\210\001\001\022(\n\004date\030\t \001(\0132\032.google.protobuf.Tim" +
-      "estamp\022\024\n\014currencyCode\030\n \001(\t\022\016\n\006amount\030\013" +
-      " \001(\003\022\023\n\006shares\030\014 \001(\003H\006\210\001\001\022\021\n\004note\030\r \001(\tH" +
-      "\007\210\001\001\022\025\n\010security\030\016 \001(\tH\010\210\001\001\0227\n\005units\030\017 \003" +
-      "(\0132(.name.abuchen.portfolio.PTransaction" +
-      "Unit\022-\n\tupdatedAt\030\020 \001(\0132\032.google.protobu" +
-      "f.Timestamp\022\023\n\006source\030\021 \001(\tH\t\210\001\001\022;\n\006exDa" +
-      "te\030\022 \001(\0132&.name.abuchen.portfolio.PLocal" +
-      "DateTimeH\n\210\001\001\"\362\001\n\004Type\022\014\n\010PURCHASE\020\000\022\010\n\004" +
-      "SALE\020\001\022\024\n\020INBOUND_DELIVERY\020\002\022\025\n\021OUTBOUND" +
-      "_DELIVERY\020\003\022\025\n\021SECURITY_TRANSFER\020\004\022\021\n\rCA" +
-      "SH_TRANSFER\020\005\022\013\n\007DEPOSIT\020\006\022\013\n\007REMOVAL\020\007\022" +
-      "\014\n\010DIVIDEND\020\010\022\014\n\010INTEREST\020\t\022\023\n\017INTEREST_" +
-      "CHARGE\020\n\022\007\n\003TAX\020\013\022\016\n\nTAX_REFUND\020\014\022\007\n\003FEE" +
-      "\020\r\022\016\n\nFEE_REFUND\020\016B\n\n\010_accountB\014\n\n_portf" +
-      "olioB\017\n\r_otherAccountB\021\n\017_otherPortfolio" +
-      "B\014\n\n_otherUuidB\021\n\017_otherUpdatedAtB\t\n\007_sh" +
-      "aresB\007\n\005_noteB\013\n\t_securityB\t\n\007_sourceB\t\n" +
-      "\007_exDate\"\335\003\n\017PInvestmentPlan\022\014\n\004name\030\001 \001" +
-      "(\t\022\021\n\004note\030\002 \001(\tH\000\210\001\001\022\025\n\010security\030\003 \001(\tH" +
-      "\001\210\001\001\022\026\n\tportfolio\030\004 \001(\tH\002\210\001\001\022\024\n\007account\030" +
-      "\005 \001(\tH\003\210\001\001\0225\n\nattributes\030\006 \003(\0132!.name.ab" +
-      "uchen.portfolio.PKeyValue\022\024\n\014autoGenerat" +
-      "e\030\007 \001(\010\022\014\n\004date\030\010 \001(\003\022\020\n\010interval\030\t \001(\005\022" +
-      "\016\n\006amount\030\n \001(\003\022\014\n\004fees\030\013 \001(\003\022\024\n\014transac" +
-      "tions\030\014 \003(\t\022\r\n\005taxes\030\r \001(\003\022:\n\004type\030\016 \001(\016" +
-      "2,.name.abuchen.portfolio.PInvestmentPla" +
-      "n.Type\"H\n\004Type\022\030\n\024PURCHASE_OR_DELIVERY\020\000" +
-      "\022\013\n\007DEPOSIT\020\001\022\013\n\007REMOVAL\020\002\022\014\n\010INTEREST\020\003" +
-      "B\007\n\005_noteB\013\n\t_securityB\014\n\n_portfolioB\n\n\010" +
-      "_account\"\252\004\n\tPTaxonomy\022\n\n\002id\030\001 \001(\t\022\014\n\004na" +
-      "me\030\002 \001(\t\022\023\n\006source\030\003 \001(\tH\000\210\001\001\022\022\n\ndimensi" +
-      "ons\030\004 \003(\t\022I\n\017classifications\030\005 \003(\01320.nam" +
-      "e.abuchen.portfolio.PTaxonomy.Classifica" +
-      "tion\032v\n\nAssignment\022\031\n\021investmentVehicle\030" +
-      "\001 \001(\t\022\016\n\006weight\030\002 \001(\005\022\014\n\004rank\030\003 \001(\005\022/\n\004d" +
-      "ata\030\004 \003(\0132!.name.abuchen.portfolio.PKeyV" +
-      "alue\032\213\002\n\016Classification\022\n\n\002id\030\001 \001(\t\022\025\n\010p" +
-      "arentId\030\002 \001(\tH\000\210\001\001\022\014\n\004name\030\003 \001(\t\022\021\n\004note" +
-      "\030\004 \001(\tH\001\210\001\001\022\r\n\005color\030\005 \001(\t\022\016\n\006weight\030\006 \001" +
-      "(\005\022\014\n\004rank\030\007 \001(\005\022/\n\004data\030\010 \003(\0132!.name.ab" +
-      "uchen.portfolio.PKeyValue\022A\n\013assignments" +
-      "\030\t \003(\0132,.name.abuchen.portfolio.PTaxonom" +
-      "y.AssignmentB\013\n\t_parentIdB\007\n\005_noteB\t\n\007_s" +
-      "ource\"\357\003\n\nPDashboard\022\014\n\004name\030\001 \001(\t\022L\n\rco" +
-      "nfiguration\030\002 \003(\01325.name.abuchen.portfol" +
-      "io.PDashboard.ConfigurationEntry\022:\n\007colu" +
-      "mns\030\003 \003(\0132).name.abuchen.portfolio.PDash" +
-      "board.Column\022\n\n\002id\030\004 \001(\t\032\260\001\n\006Widget\022\014\n\004t" +
-      "ype\030\001 \001(\t\022\r\n\005label\030\002 \001(\t\022S\n\rconfiguratio" +
-      "n\030\003 \003(\0132<.name.abuchen.portfolio.PDashbo" +
-      "ard.Widget.ConfigurationEntry\0324\n\022Configu" +
-      "rationEntry\022\013\n\003key\030\001 \001(\t\022\r\n\005value\030\002 \001(\t:" +
-      "\0028\001\032T\n\006Column\022\016\n\006weight\030\001 \001(\005\022:\n\007widgets" +
-      "\030\002 \003(\0132).name.abuchen.portfolio.PDashboa" +
-      "rd.Widget\0324\n\022ConfigurationEntry\022\013\n\003key\030\001" +
-      " \001(\t\022\r\n\005value\030\002 \001(\t:\0028\001\"+\n\tPBookmark\022\r\n\005" +
-      "label\030\001 \001(\t\022\017\n\007pattern\030\002 \001(\t\"\307\001\n\016PAttrib" +
-      "uteType\022\n\n\002id\030\001 \001(\t\022\014\n\004name\030\002 \001(\t\022\023\n\013col" +
-      "umnLabel\030\003 \001(\t\022\023\n\006source\030\004 \001(\tH\000\210\001\001\022\016\n\006t" +
-      "arget\030\005 \001(\t\022\014\n\004type\030\006 \001(\t\022\026\n\016converterCl" +
-      "ass\030\007 \001(\t\0220\n\nproperties\030\010 \001(\0132\034.name.abu" +
-      "chen.portfolio.PMapB\t\n\007_source\"J\n\021PConfi" +
-      "gurationSet\022\013\n\003key\030\001 \001(\t\022\014\n\004uuid\030\002 \001(\t\022\014" +
-      "\n\004name\030\003 \001(\t\022\014\n\004data\030\004 \001(\t\"\307\001\n\tPSettings" +
-      "\0224\n\tbookmarks\030\001 \003(\0132!.name.abuchen.portf" +
-      "olio.PBookmark\022>\n\016attributeTypes\030\002 \003(\0132&" +
-      ".name.abuchen.portfolio.PAttributeType\022D" +
-      "\n\021configurationSets\030\003 \003(\0132).name.abuchen" +
-      ".portfolio.PConfigurationSet\"\305\005\n\007PClient" +
-      "\022\017\n\007version\030\001 \001(\005\0225\n\nsecurities\030\002 \003(\0132!." +
-      "name.abuchen.portfolio.PSecurity\0222\n\010acco" +
-      "unts\030\003 \003(\0132 .name.abuchen.portfolio.PAcc" +
-      "ount\0226\n\nportfolios\030\004 \003(\0132\".name.abuchen." +
-      "portfolio.PPortfolio\022:\n\014transactions\030\005 \003" +
-      "(\0132$.name.abuchen.portfolio.PTransaction" +
-      "\0226\n\005plans\030\006 \003(\0132\'.name.abuchen.portfolio" +
-      ".PInvestmentPlan\0226\n\nwatchlists\030\007 \003(\0132\".n" +
-      "ame.abuchen.portfolio.PWatchlist\0225\n\ntaxo" +
-      "nomies\030\010 \003(\0132!.name.abuchen.portfolio.PT" +
-      "axonomy\0226\n\ndashboards\030\t \003(\0132\".name.abuch" +
-      "en.portfolio.PDashboard\022C\n\nproperties\030\n " +
-      "\003(\0132/.name.abuchen.portfolio.PClient.Pro" +
-      "pertiesEntry\0223\n\010settings\030\013 \001(\0132!.name.ab" +
-      "uchen.portfolio.PSettings\022\024\n\014baseCurrenc" +
-      "y\030\014 \001(\t\022(\n\nextensions\030c \003(\0132\024.google.pro" +
-      "tobuf.Any\0321\n\017PropertiesEntry\022\013\n\003key\030\001 \001(" +
-      "\t\022\r\n\005value\030\002 \001(\t:\0028\001\"S\n\rPExchangeRate\022\014\n" +
-      "\004date\030\001 \001(\003\0224\n\005value\030\002 \001(\0132%.name.abuche" +
-      "n.portfolio.PDecimalValue\"\203\001\n\027PExchangeR" +
-      "ateTimeSeries\022\024\n\014baseCurrency\030\001 \001(\t\022\024\n\014t" +
-      "ermCurrency\030\002 \001(\t\022<\n\rexchangeRates\030\003 \003(\013" +
-      "2%.name.abuchen.portfolio.PExchangeRate\"" +
-      "a\n\010PECBData\022\024\n\014lastModified\030\001 \001(\003\022?\n\006ser" +
-      "ies\030\002 \003(\0132/.name.abuchen.portfolio.PExch" +
-      "angeRateTimeSeriesB7\n%name.abuchen.portf" +
-      "olio.model.proto.v1B\014ClientProtosP\001b\006pro" +
-      "to3"
+      "pH\000B\006\n\004kind\"R\n\013PDatedValue\022\021\n\tvalidFrom\030" +
+      "\001 \001(\003\0220\n\005value\030\002 \001(\0132!.name.abuchen.port" +
+      "folio.PAnyValue\"J\n\tPKeyValue\022\013\n\003key\030\001 \001(" +
+      "\t\0220\n\005value\030\002 \001(\0132!.name.abuchen.portfoli" +
+      "o.PAnyValue\":\n\004PMap\0222\n\007entries\030\001 \003(\0132!.n" +
+      "ame.abuchen.portfolio.PKeyValue\"/\n\020PHist" +
+      "oricalPrice\022\014\n\004date\030\001 \001(\003\022\r\n\005close\030\002 \001(\003" +
+      "\"^\n\024PFullHistoricalPrice\022\014\n\004date\030\001 \001(\003\022\r" +
+      "\n\005close\030\002 \001(\003\022\014\n\004high\030\003 \001(\003\022\013\n\003low\030\004 \001(\003" +
+      "\022\016\n\006volume\030\005 \001(\003\"\344\001\n\016PSecurityEvent\0229\n\004t" +
+      "ype\030\001 \001(\0162+.name.abuchen.portfolio.PSecu" +
+      "rityEvent.Type\022\014\n\004date\030\002 \001(\003\022\017\n\007details\030" +
+      "\003 \001(\t\022/\n\004data\030\004 \003(\0132!.name.abuchen.portf" +
+      "olio.PAnyValue\022\016\n\006source\030\005 \001(\t\"7\n\004Type\022\017" +
+      "\n\013STOCK_SPLIT\020\000\022\010\n\004NOTE\020\001\022\024\n\020DIVIDEND_PA" +
+      "YMENT\020\002\"\325\006\n\tPSecurity\022\014\n\004uuid\030\001 \001(\t\022\025\n\010o" +
+      "nlineId\030\002 \001(\tH\000\210\001\001\022\014\n\004name\030\003 \001(\t\022\031\n\014curr" +
+      "encyCode\030\004 \001(\tH\001\210\001\001\022\037\n\022targetCurrencyCod" +
+      "e\030\005 \001(\tH\002\210\001\001\022\021\n\004note\030\006 \001(\tH\003\210\001\001\022\021\n\004isin\030" +
+      "\007 \001(\tH\004\210\001\001\022\031\n\014tickerSymbol\030\010 \001(\tH\005\210\001\001\022\020\n" +
+      "\003wkn\030\t \001(\tH\006\210\001\001\022\025\n\010calendar\030\n \001(\tH\007\210\001\001\022\021" +
+      "\n\004feed\030\013 \001(\tH\010\210\001\001\022\024\n\007feedURL\030\014 \001(\tH\t\210\001\001\022" +
+      "8\n\006prices\030\r \003(\0132(.name.abuchen.portfolio" +
+      ".PHistoricalPrice\022\027\n\nlatestFeed\030\016 \001(\tH\n\210" +
+      "\001\001\022\032\n\rlatestFeedURL\030\017 \001(\tH\013\210\001\001\022A\n\006latest" +
+      "\030\020 \001(\0132,.name.abuchen.portfolio.PFullHis" +
+      "toricalPriceH\014\210\001\001\0225\n\nattributes\030\021 \003(\0132!." +
+      "name.abuchen.portfolio.PKeyValue\0226\n\006even" +
+      "ts\030\022 \003(\0132&.name.abuchen.portfolio.PSecur" +
+      "ityEvent\0225\n\nproperties\030\023 \003(\0132!.name.abuc" +
+      "hen.portfolio.PKeyValue\022\021\n\tisRetired\030\024 \001" +
+      "(\010\022-\n\tupdatedAt\030\025 \001(\0132\032.google.protobuf." +
+      "TimestampB\013\n\t_onlineIdB\017\n\r_currencyCodeB" +
+      "\025\n\023_targetCurrencyCodeB\007\n\005_noteB\007\n\005_isin" +
+      "B\017\n\r_tickerSymbolB\006\n\004_wknB\013\n\t_calendarB\007" +
+      "\n\005_feedB\n\n\010_feedURLB\r\n\013_latestFeedB\020\n\016_l" +
+      "atestFeedURLB\t\n\007_latest\".\n\nPWatchlist\022\014\n" +
+      "\004name\030\001 \001(\t\022\022\n\nsecurities\030\002 \003(\t\"\321\001\n\010PAcc" +
+      "ount\022\014\n\004uuid\030\001 \001(\t\022\014\n\004name\030\002 \001(\t\022\024\n\014curr" +
+      "encyCode\030\003 \001(\t\022\021\n\004note\030\004 \001(\tH\000\210\001\001\022\021\n\tisR" +
+      "etired\030\005 \001(\010\0225\n\nattributes\030\006 \003(\0132!.name." +
+      "abuchen.portfolio.PKeyValue\022-\n\tupdatedAt" +
+      "\030\007 \001(\0132\032.google.protobuf.TimestampB\007\n\005_n" +
+      "ote\"\361\001\n\nPPortfolio\022\014\n\004uuid\030\001 \001(\t\022\014\n\004name" +
+      "\030\002 \001(\t\022\021\n\004note\030\003 \001(\tH\000\210\001\001\022\021\n\tisRetired\030\004" +
+      " \001(\010\022\035\n\020referenceAccount\030\005 \001(\tH\001\210\001\001\0225\n\na" +
+      "ttributes\030\006 \003(\0132!.name.abuchen.portfolio" +
+      ".PKeyValue\022-\n\tupdatedAt\030\007 \001(\0132\032.google.p" +
+      "rotobuf.TimestampB\007\n\005_noteB\023\n\021_reference" +
+      "Account\"\307\002\n\020PTransactionUnit\022;\n\004type\030\001 \001" +
+      "(\0162-.name.abuchen.portfolio.PTransaction" +
+      "Unit.Type\022\016\n\006amount\030\002 \001(\003\022\024\n\014currencyCod" +
+      "e\030\003 \001(\t\022\025\n\010fxAmount\030\004 \001(\003H\000\210\001\001\022\033\n\016fxCurr" +
+      "encyCode\030\005 \001(\tH\001\210\001\001\022@\n\014fxRateToBase\030\006 \001(" +
+      "\0132%.name.abuchen.portfolio.PDecimalValue" +
+      "H\002\210\001\001\")\n\004Type\022\017\n\013GROSS_VALUE\020\000\022\007\n\003TAX\020\001\022" +
+      "\007\n\003FEE\020\002B\013\n\t_fxAmountB\021\n\017_fxCurrencyCode" +
+      "B\017\n\r_fxRateToBase\"\340\007\n\014PTransaction\022\014\n\004uu" +
+      "id\030\001 \001(\t\0227\n\004type\030\002 \001(\0162).name.abuchen.po" +
+      "rtfolio.PTransaction.Type\022\024\n\007account\030\003 \001" +
+      "(\tH\000\210\001\001\022\026\n\tportfolio\030\004 \001(\tH\001\210\001\001\022\031\n\014other" +
+      "Account\030\005 \001(\tH\002\210\001\001\022\033\n\016otherPortfolio\030\006 \001" +
+      "(\tH\003\210\001\001\022\026\n\totherUuid\030\007 \001(\tH\004\210\001\001\0227\n\016other" +
+      "UpdatedAt\030\010 \001(\0132\032.google.protobuf.Timest" +
+      "ampH\005\210\001\001\022(\n\004date\030\t \001(\0132\032.google.protobuf" +
+      ".Timestamp\022\024\n\014currencyCode\030\n \001(\t\022\016\n\006amou" +
+      "nt\030\013 \001(\003\022\023\n\006shares\030\014 \001(\003H\006\210\001\001\022\021\n\004note\030\r " +
+      "\001(\tH\007\210\001\001\022\025\n\010security\030\016 \001(\tH\010\210\001\001\0227\n\005units" +
+      "\030\017 \003(\0132(.name.abuchen.portfolio.PTransac" +
+      "tionUnit\022-\n\tupdatedAt\030\020 \001(\0132\032.google.pro" +
+      "tobuf.Timestamp\022\023\n\006source\030\021 \001(\tH\t\210\001\001\022;\n\006" +
+      "exDate\030\022 \001(\0132&.name.abuchen.portfolio.PL" +
+      "ocalDateTimeH\n\210\001\001\"\362\001\n\004Type\022\014\n\010PURCHASE\020\000" +
+      "\022\010\n\004SALE\020\001\022\024\n\020INBOUND_DELIVERY\020\002\022\025\n\021OUTB" +
+      "OUND_DELIVERY\020\003\022\025\n\021SECURITY_TRANSFER\020\004\022\021" +
+      "\n\rCASH_TRANSFER\020\005\022\013\n\007DEPOSIT\020\006\022\013\n\007REMOVA" +
+      "L\020\007\022\014\n\010DIVIDEND\020\010\022\014\n\010INTEREST\020\t\022\023\n\017INTER" +
+      "EST_CHARGE\020\n\022\007\n\003TAX\020\013\022\016\n\nTAX_REFUND\020\014\022\007\n" +
+      "\003FEE\020\r\022\016\n\nFEE_REFUND\020\016B\n\n\010_accountB\014\n\n_p" +
+      "ortfolioB\017\n\r_otherAccountB\021\n\017_otherPortf" +
+      "olioB\014\n\n_otherUuidB\021\n\017_otherUpdatedAtB\t\n" +
+      "\007_sharesB\007\n\005_noteB\013\n\t_securityB\t\n\007_sourc" +
+      "eB\t\n\007_exDate\"\335\003\n\017PInvestmentPlan\022\014\n\004name" +
+      "\030\001 \001(\t\022\021\n\004note\030\002 \001(\tH\000\210\001\001\022\025\n\010security\030\003 " +
+      "\001(\tH\001\210\001\001\022\026\n\tportfolio\030\004 \001(\tH\002\210\001\001\022\024\n\007acco" +
+      "unt\030\005 \001(\tH\003\210\001\001\0225\n\nattributes\030\006 \003(\0132!.nam" +
+      "e.abuchen.portfolio.PKeyValue\022\024\n\014autoGen" +
+      "erate\030\007 \001(\010\022\014\n\004date\030\010 \001(\003\022\020\n\010interval\030\t " +
+      "\001(\005\022\016\n\006amount\030\n \001(\003\022\014\n\004fees\030\013 \001(\003\022\024\n\014tra" +
+      "nsactions\030\014 \003(\t\022\r\n\005taxes\030\r \001(\003\022:\n\004type\030\016" +
+      " \001(\0162,.name.abuchen.portfolio.PInvestmen" +
+      "tPlan.Type\"H\n\004Type\022\030\n\024PURCHASE_OR_DELIVE" +
+      "RY\020\000\022\013\n\007DEPOSIT\020\001\022\013\n\007REMOVAL\020\002\022\014\n\010INTERE" +
+      "ST\020\003B\007\n\005_noteB\013\n\t_securityB\014\n\n_portfolio" +
+      "B\n\n\010_account\"\341\004\n\tPTaxonomy\022\n\n\002id\030\001 \001(\t\022\014" +
+      "\n\004name\030\002 \001(\t\022\023\n\006source\030\003 \001(\tH\000\210\001\001\022\022\n\ndim" +
+      "ensions\030\004 \003(\t\022I\n\017classifications\030\005 \003(\01320" +
+      ".name.abuchen.portfolio.PTaxonomy.Classi" +
+      "fication\032\254\001\n\nAssignment\022\031\n\021investmentVeh" +
+      "icle\030\001 \001(\t\022\016\n\006weight\030\002 \001(\005\022\014\n\004rank\030\003 \001(\005" +
+      "\022/\n\004data\030\004 \003(\0132!.name.abuchen.portfolio." +
+      "PKeyValue\0224\n\007history\030\005 \003(\0132#.name.abuche" +
+      "n.portfolio.PDatedValue\032\213\002\n\016Classificati" +
+      "on\022\n\n\002id\030\001 \001(\t\022\025\n\010parentId\030\002 \001(\tH\000\210\001\001\022\014\n" +
+      "\004name\030\003 \001(\t\022\021\n\004note\030\004 \001(\tH\001\210\001\001\022\r\n\005color\030" +
+      "\005 \001(\t\022\016\n\006weight\030\006 \001(\005\022\014\n\004rank\030\007 \001(\005\022/\n\004d" +
+      "ata\030\010 \003(\0132!.name.abuchen.portfolio.PKeyV" +
+      "alue\022A\n\013assignments\030\t \003(\0132,.name.abuchen" +
+      ".portfolio.PTaxonomy.AssignmentB\013\n\t_pare" +
+      "ntIdB\007\n\005_noteB\t\n\007_source\"\357\003\n\nPDashboard\022" +
+      "\014\n\004name\030\001 \001(\t\022L\n\rconfiguration\030\002 \003(\01325.n" +
+      "ame.abuchen.portfolio.PDashboard.Configu" +
+      "rationEntry\022:\n\007columns\030\003 \003(\0132).name.abuc" +
+      "hen.portfolio.PDashboard.Column\022\n\n\002id\030\004 " +
+      "\001(\t\032\260\001\n\006Widget\022\014\n\004type\030\001 \001(\t\022\r\n\005label\030\002 " +
+      "\001(\t\022S\n\rconfiguration\030\003 \003(\0132<.name.abuche" +
+      "n.portfolio.PDashboard.Widget.Configurat" +
+      "ionEntry\0324\n\022ConfigurationEntry\022\013\n\003key\030\001 " +
+      "\001(\t\022\r\n\005value\030\002 \001(\t:\0028\001\032T\n\006Column\022\016\n\006weig" +
+      "ht\030\001 \001(\005\022:\n\007widgets\030\002 \003(\0132).name.abuchen" +
+      ".portfolio.PDashboard.Widget\0324\n\022Configur" +
+      "ationEntry\022\013\n\003key\030\001 \001(\t\022\r\n\005value\030\002 \001(\t:\002" +
+      "8\001\"+\n\tPBookmark\022\r\n\005label\030\001 \001(\t\022\017\n\007patter" +
+      "n\030\002 \001(\t\"\307\001\n\016PAttributeType\022\n\n\002id\030\001 \001(\t\022\014" +
+      "\n\004name\030\002 \001(\t\022\023\n\013columnLabel\030\003 \001(\t\022\023\n\006sou" +
+      "rce\030\004 \001(\tH\000\210\001\001\022\016\n\006target\030\005 \001(\t\022\014\n\004type\030\006" +
+      " \001(\t\022\026\n\016converterClass\030\007 \001(\t\0220\n\nproperti" +
+      "es\030\010 \001(\0132\034.name.abuchen.portfolio.PMapB\t" +
+      "\n\007_source\"J\n\021PConfigurationSet\022\013\n\003key\030\001 " +
+      "\001(\t\022\014\n\004uuid\030\002 \001(\t\022\014\n\004name\030\003 \001(\t\022\014\n\004data\030" +
+      "\004 \001(\t\"\307\001\n\tPSettings\0224\n\tbookmarks\030\001 \003(\0132!" +
+      ".name.abuchen.portfolio.PBookmark\022>\n\016att" +
+      "ributeTypes\030\002 \003(\0132&.name.abuchen.portfol" +
+      "io.PAttributeType\022D\n\021configurationSets\030\003" +
+      " \003(\0132).name.abuchen.portfolio.PConfigura" +
+      "tionSet\"\305\005\n\007PClient\022\017\n\007version\030\001 \001(\005\0225\n\n" +
+      "securities\030\002 \003(\0132!.name.abuchen.portfoli" +
+      "o.PSecurity\0222\n\010accounts\030\003 \003(\0132 .name.abu" +
+      "chen.portfolio.PAccount\0226\n\nportfolios\030\004 " +
+      "\003(\0132\".name.abuchen.portfolio.PPortfolio\022" +
+      ":\n\014transactions\030\005 \003(\0132$.name.abuchen.por" +
+      "tfolio.PTransaction\0226\n\005plans\030\006 \003(\0132\'.nam" +
+      "e.abuchen.portfolio.PInvestmentPlan\0226\n\nw" +
+      "atchlists\030\007 \003(\0132\".name.abuchen.portfolio" +
+      ".PWatchlist\0225\n\ntaxonomies\030\010 \003(\0132!.name.a" +
+      "buchen.portfolio.PTaxonomy\0226\n\ndashboards" +
+      "\030\t \003(\0132\".name.abuchen.portfolio.PDashboa" +
+      "rd\022C\n\nproperties\030\n \003(\0132/.name.abuchen.po" +
+      "rtfolio.PClient.PropertiesEntry\0223\n\010setti" +
+      "ngs\030\013 \001(\0132!.name.abuchen.portfolio.PSett" +
+      "ings\022\024\n\014baseCurrency\030\014 \001(\t\022(\n\nextensions" +
+      "\030c \003(\0132\024.google.protobuf.Any\0321\n\017Properti" +
+      "esEntry\022\013\n\003key\030\001 \001(\t\022\r\n\005value\030\002 \001(\t:\0028\001\"" +
+      "S\n\rPExchangeRate\022\014\n\004date\030\001 \001(\003\0224\n\005value\030" +
+      "\002 \001(\0132%.name.abuchen.portfolio.PDecimalV" +
+      "alue\"\203\001\n\027PExchangeRateTimeSeries\022\024\n\014base" +
+      "Currency\030\001 \001(\t\022\024\n\014termCurrency\030\002 \001(\t\022<\n\r" +
+      "exchangeRates\030\003 \003(\0132%.name.abuchen.portf" +
+      "olio.PExchangeRate\"a\n\010PECBData\022\024\n\014lastMo" +
+      "dified\030\001 \001(\003\022?\n\006series\030\002 \003(\0132/.name.abuc" +
+      "hen.portfolio.PExchangeRateTimeSeriesB7\n" +
+      "%name.abuchen.portfolio.model.proto.v1B\014" +
+      "ClientProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -380,80 +388,86 @@ public final class ClientProtos {
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PAnyValue_descriptor,
         new java.lang.String[] { "Null", "String", "Int32", "Int64", "Double", "Bool", "Map", "Kind", });
-    internal_static_name_abuchen_portfolio_PKeyValue_descriptor =
+    internal_static_name_abuchen_portfolio_PDatedValue_descriptor =
       getDescriptor().getMessageTypes().get(3);
+    internal_static_name_abuchen_portfolio_PDatedValue_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_name_abuchen_portfolio_PDatedValue_descriptor,
+        new java.lang.String[] { "ValidFrom", "Value", });
+    internal_static_name_abuchen_portfolio_PKeyValue_descriptor =
+      getDescriptor().getMessageTypes().get(4);
     internal_static_name_abuchen_portfolio_PKeyValue_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PKeyValue_descriptor,
         new java.lang.String[] { "Key", "Value", });
     internal_static_name_abuchen_portfolio_PMap_descriptor =
-      getDescriptor().getMessageTypes().get(4);
+      getDescriptor().getMessageTypes().get(5);
     internal_static_name_abuchen_portfolio_PMap_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PMap_descriptor,
         new java.lang.String[] { "Entries", });
     internal_static_name_abuchen_portfolio_PHistoricalPrice_descriptor =
-      getDescriptor().getMessageTypes().get(5);
+      getDescriptor().getMessageTypes().get(6);
     internal_static_name_abuchen_portfolio_PHistoricalPrice_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PHistoricalPrice_descriptor,
         new java.lang.String[] { "Date", "Close", });
     internal_static_name_abuchen_portfolio_PFullHistoricalPrice_descriptor =
-      getDescriptor().getMessageTypes().get(6);
+      getDescriptor().getMessageTypes().get(7);
     internal_static_name_abuchen_portfolio_PFullHistoricalPrice_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PFullHistoricalPrice_descriptor,
         new java.lang.String[] { "Date", "Close", "High", "Low", "Volume", });
     internal_static_name_abuchen_portfolio_PSecurityEvent_descriptor =
-      getDescriptor().getMessageTypes().get(7);
+      getDescriptor().getMessageTypes().get(8);
     internal_static_name_abuchen_portfolio_PSecurityEvent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PSecurityEvent_descriptor,
         new java.lang.String[] { "Type", "Date", "Details", "Data", "Source", });
     internal_static_name_abuchen_portfolio_PSecurity_descriptor =
-      getDescriptor().getMessageTypes().get(8);
+      getDescriptor().getMessageTypes().get(9);
     internal_static_name_abuchen_portfolio_PSecurity_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PSecurity_descriptor,
         new java.lang.String[] { "Uuid", "OnlineId", "Name", "CurrencyCode", "TargetCurrencyCode", "Note", "Isin", "TickerSymbol", "Wkn", "Calendar", "Feed", "FeedURL", "Prices", "LatestFeed", "LatestFeedURL", "Latest", "Attributes", "Events", "Properties", "IsRetired", "UpdatedAt", "OnlineId", "CurrencyCode", "TargetCurrencyCode", "Note", "Isin", "TickerSymbol", "Wkn", "Calendar", "Feed", "FeedURL", "LatestFeed", "LatestFeedURL", "Latest", });
     internal_static_name_abuchen_portfolio_PWatchlist_descriptor =
-      getDescriptor().getMessageTypes().get(9);
+      getDescriptor().getMessageTypes().get(10);
     internal_static_name_abuchen_portfolio_PWatchlist_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PWatchlist_descriptor,
         new java.lang.String[] { "Name", "Securities", });
     internal_static_name_abuchen_portfolio_PAccount_descriptor =
-      getDescriptor().getMessageTypes().get(10);
+      getDescriptor().getMessageTypes().get(11);
     internal_static_name_abuchen_portfolio_PAccount_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PAccount_descriptor,
         new java.lang.String[] { "Uuid", "Name", "CurrencyCode", "Note", "IsRetired", "Attributes", "UpdatedAt", "Note", });
     internal_static_name_abuchen_portfolio_PPortfolio_descriptor =
-      getDescriptor().getMessageTypes().get(11);
+      getDescriptor().getMessageTypes().get(12);
     internal_static_name_abuchen_portfolio_PPortfolio_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PPortfolio_descriptor,
         new java.lang.String[] { "Uuid", "Name", "Note", "IsRetired", "ReferenceAccount", "Attributes", "UpdatedAt", "Note", "ReferenceAccount", });
     internal_static_name_abuchen_portfolio_PTransactionUnit_descriptor =
-      getDescriptor().getMessageTypes().get(12);
+      getDescriptor().getMessageTypes().get(13);
     internal_static_name_abuchen_portfolio_PTransactionUnit_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PTransactionUnit_descriptor,
         new java.lang.String[] { "Type", "Amount", "CurrencyCode", "FxAmount", "FxCurrencyCode", "FxRateToBase", "FxAmount", "FxCurrencyCode", "FxRateToBase", });
     internal_static_name_abuchen_portfolio_PTransaction_descriptor =
-      getDescriptor().getMessageTypes().get(13);
+      getDescriptor().getMessageTypes().get(14);
     internal_static_name_abuchen_portfolio_PTransaction_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PTransaction_descriptor,
         new java.lang.String[] { "Uuid", "Type", "Account", "Portfolio", "OtherAccount", "OtherPortfolio", "OtherUuid", "OtherUpdatedAt", "Date", "CurrencyCode", "Amount", "Shares", "Note", "Security", "Units", "UpdatedAt", "Source", "ExDate", "Account", "Portfolio", "OtherAccount", "OtherPortfolio", "OtherUuid", "OtherUpdatedAt", "Shares", "Note", "Security", "Source", "ExDate", });
     internal_static_name_abuchen_portfolio_PInvestmentPlan_descriptor =
-      getDescriptor().getMessageTypes().get(14);
+      getDescriptor().getMessageTypes().get(15);
     internal_static_name_abuchen_portfolio_PInvestmentPlan_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PInvestmentPlan_descriptor,
         new java.lang.String[] { "Name", "Note", "Security", "Portfolio", "Account", "Attributes", "AutoGenerate", "Date", "Interval", "Amount", "Fees", "Transactions", "Taxes", "Type", "Note", "Security", "Portfolio", "Account", });
     internal_static_name_abuchen_portfolio_PTaxonomy_descriptor =
-      getDescriptor().getMessageTypes().get(15);
+      getDescriptor().getMessageTypes().get(16);
     internal_static_name_abuchen_portfolio_PTaxonomy_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PTaxonomy_descriptor,
@@ -463,7 +477,7 @@ public final class ClientProtos {
     internal_static_name_abuchen_portfolio_PTaxonomy_Assignment_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PTaxonomy_Assignment_descriptor,
-        new java.lang.String[] { "InvestmentVehicle", "Weight", "Rank", "Data", });
+        new java.lang.String[] { "InvestmentVehicle", "Weight", "Rank", "Data", "History", });
     internal_static_name_abuchen_portfolio_PTaxonomy_Classification_descriptor =
       internal_static_name_abuchen_portfolio_PTaxonomy_descriptor.getNestedTypes().get(1);
     internal_static_name_abuchen_portfolio_PTaxonomy_Classification_fieldAccessorTable = new
@@ -471,7 +485,7 @@ public final class ClientProtos {
         internal_static_name_abuchen_portfolio_PTaxonomy_Classification_descriptor,
         new java.lang.String[] { "Id", "ParentId", "Name", "Note", "Color", "Weight", "Rank", "Data", "Assignments", "ParentId", "Note", });
     internal_static_name_abuchen_portfolio_PDashboard_descriptor =
-      getDescriptor().getMessageTypes().get(16);
+      getDescriptor().getMessageTypes().get(17);
     internal_static_name_abuchen_portfolio_PDashboard_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PDashboard_descriptor,
@@ -501,31 +515,31 @@ public final class ClientProtos {
         internal_static_name_abuchen_portfolio_PDashboard_ConfigurationEntry_descriptor,
         new java.lang.String[] { "Key", "Value", });
     internal_static_name_abuchen_portfolio_PBookmark_descriptor =
-      getDescriptor().getMessageTypes().get(17);
+      getDescriptor().getMessageTypes().get(18);
     internal_static_name_abuchen_portfolio_PBookmark_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PBookmark_descriptor,
         new java.lang.String[] { "Label", "Pattern", });
     internal_static_name_abuchen_portfolio_PAttributeType_descriptor =
-      getDescriptor().getMessageTypes().get(18);
+      getDescriptor().getMessageTypes().get(19);
     internal_static_name_abuchen_portfolio_PAttributeType_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PAttributeType_descriptor,
         new java.lang.String[] { "Id", "Name", "ColumnLabel", "Source", "Target", "Type", "ConverterClass", "Properties", "Source", });
     internal_static_name_abuchen_portfolio_PConfigurationSet_descriptor =
-      getDescriptor().getMessageTypes().get(19);
+      getDescriptor().getMessageTypes().get(20);
     internal_static_name_abuchen_portfolio_PConfigurationSet_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PConfigurationSet_descriptor,
         new java.lang.String[] { "Key", "Uuid", "Name", "Data", });
     internal_static_name_abuchen_portfolio_PSettings_descriptor =
-      getDescriptor().getMessageTypes().get(20);
+      getDescriptor().getMessageTypes().get(21);
     internal_static_name_abuchen_portfolio_PSettings_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PSettings_descriptor,
         new java.lang.String[] { "Bookmarks", "AttributeTypes", "ConfigurationSets", });
     internal_static_name_abuchen_portfolio_PClient_descriptor =
-      getDescriptor().getMessageTypes().get(21);
+      getDescriptor().getMessageTypes().get(22);
     internal_static_name_abuchen_portfolio_PClient_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PClient_descriptor,
@@ -537,19 +551,19 @@ public final class ClientProtos {
         internal_static_name_abuchen_portfolio_PClient_PropertiesEntry_descriptor,
         new java.lang.String[] { "Key", "Value", });
     internal_static_name_abuchen_portfolio_PExchangeRate_descriptor =
-      getDescriptor().getMessageTypes().get(22);
+      getDescriptor().getMessageTypes().get(23);
     internal_static_name_abuchen_portfolio_PExchangeRate_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PExchangeRate_descriptor,
         new java.lang.String[] { "Date", "Value", });
     internal_static_name_abuchen_portfolio_PExchangeRateTimeSeries_descriptor =
-      getDescriptor().getMessageTypes().get(23);
+      getDescriptor().getMessageTypes().get(24);
     internal_static_name_abuchen_portfolio_PExchangeRateTimeSeries_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PExchangeRateTimeSeries_descriptor,
         new java.lang.String[] { "BaseCurrency", "TermCurrency", "ExchangeRates", });
     internal_static_name_abuchen_portfolio_PECBData_descriptor =
-      getDescriptor().getMessageTypes().get(24);
+      getDescriptor().getMessageTypes().get(25);
     internal_static_name_abuchen_portfolio_PECBData_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_name_abuchen_portfolio_PECBData_descriptor,

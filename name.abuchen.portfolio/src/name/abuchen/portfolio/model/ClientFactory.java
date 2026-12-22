@@ -87,6 +87,7 @@ import name.abuchen.portfolio.online.impl.YahooFinanceQuoteFeed;
 import name.abuchen.portfolio.util.ProgressMonitorInputStream;
 import name.abuchen.portfolio.util.TextUtil;
 import name.abuchen.portfolio.util.XStreamArrayListConverter;
+import name.abuchen.portfolio.util.XStreamDatedValuesConverter;
 import name.abuchen.portfolio.util.XStreamInstantConverter;
 import name.abuchen.portfolio.util.XStreamLocalDateConverter;
 import name.abuchen.portfolio.util.XStreamLocalDateTimeConverter;
@@ -970,6 +971,8 @@ public class ClientFactory
                 // added exDate date field
             case 69: // NOSONAR
                 // add (optional) weight to client filter
+            case 70: // NOSONAR
+                // added (optional) weight history to taxonomy assignments
 
                 client.setVersion(Client.CURRENT_VERSION);
                 break;
@@ -1864,6 +1867,7 @@ public class ClientFactory
             xstreamWriter.addImmutableType(LimitPrice.class, false);
             xstreamWriter.addImmutableType(Taxonomy.class, false);
             xstreamWriter.addImmutableType(Assignment.class, false);
+            xstreamWriter.addImmutableType(DatedValues.class, false);
             xstreamWriter.addImmutableType(Dashboard.class, false);
             xstreamWriter.addImmutableType(Dashboard.Column.class, false);
             xstreamWriter.addImmutableType(Dashboard.Widget.class, false);
@@ -1895,6 +1899,7 @@ public class ClientFactory
         xstream.registerConverter(new XStreamLocalDateTimeConverter());
         xstream.registerConverter(new XStreamInstantConverter());
         xstream.registerConverter(new XStreamSecurityPriceConverter());
+        xstream.registerConverter(new XStreamDatedValuesConverter(xstream.getMapper()));
         xstream.registerConverter(
                         new PortfolioTransactionConverter(xstream.getMapper(), xstream.getReflectionProvider()));
 

@@ -1,7 +1,9 @@
 package name.abuchen.portfolio.model;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedList;
@@ -9,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.TreeSet;
 import java.util.Random;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -17,6 +20,7 @@ import com.google.protobuf.NullValue;
 
 import name.abuchen.portfolio.model.Taxonomy.Visitor;
 import name.abuchen.portfolio.model.proto.v1.PAnyValue;
+import name.abuchen.portfolio.model.proto.v1.PDatedValue;
 import name.abuchen.portfolio.model.proto.v1.PKeyValue;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.util.ColorConversion;
@@ -28,9 +32,12 @@ public class Classification implements Named
     public static class Assignment implements Adaptable
     {
         private InvestmentVehicle investmentVehicle;
+        /** weight before the first entry of the history */
         private int weight;
         private int rank;
         private Map<String, Object> data;
+        /** null as long as the weight never changes; omitted in files */
+        private DatedValues<Integer> history;
 
         public Assignment()
         {
@@ -48,14 +55,114 @@ public class Classification implements Named
             this.investmentVehicle = vehicle;
         }
 
+        /** The weight valid today. */
         public int getWeight()
+        {
+            return history == null ? weight : getWeight(LocalDate.now());
+        }
+
+        public int getWeight(LocalDate date)
+        {
+            return history == null ? weight : history.getValue(date).orElse(weight);
+        }
+
+        /** Changes the weight valid today; other periods keep theirs. */
+        public void setWeight(int weight)
+        {
+            var current = history == null ? Optional.<DatedValues.Entry<Integer>>empty()
+                            : history.getEntry(LocalDate.now());
+
+            if (current.isPresent())
+                history.put(current.get().validFrom(), weight);
+            else
+                this.weight = weight;
+        }
+
+        public int getInitialWeight()
         {
             return weight;
         }
 
-        public void setWeight(int weight)
+        public boolean hasHistory()
         {
-            this.weight = weight;
+            return history != null;
+        }
+
+        /** Changes of the weight, sorted by date; empty if it never changes. */
+        public List<DatedValues.Entry<Integer>> getHistory()
+        {
+            return history == null ? List.of() : history.getEntries();
+        }
+
+        /**
+         * Replaces all weights. Entries that do not change the weight are
+         * dropped.
+         */
+        public void setHistory(int initialWeight, List<DatedValues.Entry<Integer>> changes)
+        {
+            var values = new DatedValues<Integer>();
+            changes.forEach(c -> values.put(c.validFrom(), c.value()));
+
+            var result = new DatedValues<Integer>();
+            int previous = initialWeight;
+            for (var entry : values.getEntries())
+            {
+                if (entry.value() != previous)
+                    result.put(entry.validFrom(), entry.value());
+                previous = entry.value();
+            }
+
+            this.weight = initialWeight;
+            this.history = result.isEmpty() ? null : result;
+        }
+
+        /**
+         * Adds the weights of another assignment date by date, each sum capped
+         * at the limit.
+         */
+        public void addWeights(Assignment other, int limit)
+        {
+            var dates = new TreeSet<LocalDate>();
+            getHistory().forEach(e -> dates.add(e.validFrom()));
+            other.getHistory().forEach(e -> dates.add(e.validFrom()));
+
+            var changes = dates.stream() //
+                            .map(d -> new DatedValues.Entry<>(d, Math.min(getWeight(d) + other.getWeight(d), limit)))
+                            .toList();
+
+            setHistory(Math.min(weight + other.weight, limit), changes);
+        }
+
+        /**
+         * Adds a share that is not assigned yet. On each date no more is added
+         * than the other assignments of the same vehicle leave free.
+         *
+         * @param assigned
+         *            all assignments of the vehicle within the taxonomy,
+         *            including this one if already added
+         */
+        public void addUnassignedShare(int share, Collection<Assignment> assigned)
+        {
+            var dates = new TreeSet<LocalDate>();
+            assigned.forEach(a -> a.getHistory().forEach(e -> dates.add(e.validFrom())));
+
+            var changes = dates.stream() //
+                            .map(d -> {
+                                int total = assigned.stream().mapToInt(a -> a.getWeight(d)).sum();
+                                int free = Math.max(ONE_HUNDRED_PERCENT - total, 0);
+                                return new DatedValues.Entry<>(d, getWeight(d) + Math.min(share, free));
+                            }) //
+                            .toList();
+
+            int total = assigned.stream().mapToInt(a -> a.weight).sum();
+            setHistory(weight + Math.min(share, Math.max(ONE_HUNDRED_PERCENT - total, 0)), changes);
+        }
+
+        /** Keeps the weight valid today and drops all other periods. */
+        public void clearHistory()
+        {
+            weight = getWeight();
+            history = null;
         }
 
         public InvestmentVehicle getInvestmentVehicle()
@@ -91,8 +198,9 @@ public class Classification implements Named
 
         public Assignment copyWith(InvestmentVehicle vehicle)
         {
-            Assignment copy = new Assignment(vehicle);
-            copy.setWeight(this.getWeight());
+            Assignment copy = new Assignment(vehicle, this.weight);
+            if (this.history != null)
+                copy.history = this.history.copy();
             copy.setRank(this.getRank());
             if (this.data != null)
                 copy.data = new HashMap<>(this.data);
@@ -107,6 +215,27 @@ public class Classification implements Named
         /* protobuf only */ void setProtobufData(List<PKeyValue> list)
         {
             this.data = fromProtobuf(list);
+        }
+
+        /* protobuf only */ List<PDatedValue> getProtobufHistory()
+        {
+            return getHistory().stream() //
+                            .map(e -> PDatedValue.newBuilder() //
+                                            .setValidFrom(e.validFrom().toEpochDay()) //
+                                            .setValue(PAnyValue.newBuilder().setInt32(e.value())) //
+                                            .build())
+                            .toList();
+        }
+
+        /* protobuf only */ void setProtobufHistory(List<PDatedValue> list)
+        {
+            var values = new DatedValues<Integer>();
+
+            // ignore unknown types upon reading
+            list.stream().filter(e -> e.getValue().hasInt32())
+                            .forEach(e -> values.put(LocalDate.ofEpochDay(e.getValidFrom()), e.getValue().getInt32()));
+
+            this.history = values.isEmpty() ? null : values;
         }
 
         @Override
@@ -589,7 +718,7 @@ public class Classification implements Named
 
             for (Assignment assignment : c.getAssignments())
             {
-                if (assignment.getWeight() == ONE_HUNDRED_PERCENT)
+                if (!assignment.hasHistory() && assignment.getWeight() == ONE_HUNDRED_PERCENT)
                 {
                     result.addAssignment(assignment);
                 }
@@ -601,8 +730,9 @@ public class Classification implements Named
 
                     if (existing.isPresent())
                     {
-                        Assignment merged = new Assignment(assignment.getInvestmentVehicle());
-                        merged.weight = existing.get().getWeight() + assignment.getWeight();
+                        Assignment merged = new Assignment(assignment.getInvestmentVehicle(), 0);
+                        merged.addWeights(existing.get(), Integer.MAX_VALUE);
+                        merged.addWeights(assignment, Integer.MAX_VALUE);
 
                         result.removeAssignment(existing.get());
                         result.addAssignment(merged);

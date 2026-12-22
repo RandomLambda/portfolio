@@ -33,6 +33,12 @@ message PAnyValue {
   }
 }
 
+// a value that is valid from a date on, until the next entry
+message PDatedValue {
+  int64 validFrom = 1; // epoch day
+  PAnyValue value = 2;
+}
+
 message PKeyValue {
   string key = 1;
   PAnyValue value = 2;
@@ -225,6 +231,8 @@ message PTaxonomy {
     int32 weight = 2;
     int32 rank = 3;
     repeated PKeyValue data = 4;
+    // changes of the weight; 'weight' is valid before the first entry
+    repeated PDatedValue history = 5;
   }
 
   message Classification {
