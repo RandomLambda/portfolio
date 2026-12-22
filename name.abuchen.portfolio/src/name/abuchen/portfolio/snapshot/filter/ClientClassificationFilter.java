@@ -3,11 +3,17 @@ package name.abuchen.portfolio.snapshot.filter;
 import static name.abuchen.portfolio.snapshot.filter.ClientFilterHelper.value;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import name.abuchen.portfolio.Messages;
 import name.abuchen.portfolio.model.Account;
 import name.abuchen.portfolio.model.AccountTransaction;
 import name.abuchen.portfolio.model.AccountTransferEntry;
@@ -15,6 +21,7 @@ import name.abuchen.portfolio.model.BuySellEntry;
 import name.abuchen.portfolio.model.Classification;
 import name.abuchen.portfolio.model.Classification.Assignment;
 import name.abuchen.portfolio.model.Client;
+import name.abuchen.portfolio.model.DatedValues;
 import name.abuchen.portfolio.model.InvestmentVehicle;
 import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.PortfolioTransaction;
@@ -28,7 +35,8 @@ import name.abuchen.portfolio.money.Values;
  * Creates a Client that does only contain the securities and accounts included
  * in the specified classification. Because securities and accounts might only
  * be partially assigned to a classification, the transaction amount is adopted
- * if needed.
+ * if needed, using the weight valid on the date of the transaction. When a
+ * weight changes, the difference is moved into or out of the classification.
  */
 public class ClientClassificationFilter implements ClientFilter
 {
@@ -39,7 +47,7 @@ public class ClientClassificationFilter implements ClientFilter
 
         private final Set<Account> categorizedAccounts = new HashSet<>();
         private final Set<Security> categorizedSecurities = new HashSet<>();
-        private final Map<InvestmentVehicle, BigDecimal> vehicle2weight = new HashMap<>();
+        private final Map<InvestmentVehicle, List<Assignment>> vehicle2assignments = new HashMap<>();
 
         public CalculationState(Classification classification)
         {
@@ -49,8 +57,7 @@ public class ClientClassificationFilter implements ClientFilter
                 public void visit(Classification classification, Assignment assignment)
                 {
                     InvestmentVehicle vehicle = assignment.getInvestmentVehicle();
-                    BigDecimal weight = vehicle2weight.computeIfAbsent(vehicle, v -> BigDecimal.ZERO);
-                    vehicle2weight.put(vehicle, weight.add(BigDecimal.valueOf(assignment.getWeight())));
+                    vehicle2assignments.computeIfAbsent(vehicle, v -> new ArrayList<>()).add(assignment);
 
                     if (vehicle instanceof Account account)
                         categorizedAccounts.add(account);
@@ -60,22 +67,49 @@ public class ClientClassificationFilter implements ClientFilter
             });
         }
 
-        public boolean isCategorized(Security security)
+        public boolean isCategorized(Security security, LocalDate date)
         {
-            return categorizedSecurities.contains(security);
+            return categorizedSecurities.contains(security) && isHeld(security, date);
         }
 
-        public boolean isCategorized(Account account)
+        public boolean isCategorized(Account account, LocalDate date)
         {
-            return categorizedAccounts
-                            .contains(account instanceof ReadOnlyAccount readOnly ? readOnly.unwrap() : account);
+            var unwrapped = account instanceof ReadOnlyAccount readOnly ? readOnly.unwrap() : account;
+            return categorizedAccounts.contains(unwrapped) && isHeld(unwrapped, date);
         }
 
-        public BigDecimal getWeight(InvestmentVehicle vehicle)
+        public BigDecimal getWeight(InvestmentVehicle vehicle, LocalDate date)
         {
-            BigDecimal w = vehicle2weight
-                            .get(vehicle instanceof ReadOnlyAccount readOnly ? readOnly.unwrap() : vehicle);
-            return w == null ? BigDecimal.ZERO : w;
+            return BigDecimal.valueOf(sumOfWeights(
+                            vehicle instanceof ReadOnlyAccount readOnly ? readOnly.unwrap() : vehicle, date));
+        }
+
+        private int sumOfWeights(InvestmentVehicle vehicle, LocalDate date)
+        {
+            return vehicle2assignments.getOrDefault(vehicle, List.of()).stream().mapToInt(a -> a.getWeight(date)).sum();
+        }
+
+        /*
+         * false while the history has the vehicle outside of the classification
+         */
+        private boolean isHeld(InvestmentVehicle vehicle, LocalDate date)
+        {
+            return vehicle2assignments.getOrDefault(vehicle, List.of()).stream().noneMatch(Assignment::hasHistory)
+                            || sumOfWeights(vehicle, date) != 0;
+        }
+
+        /* dates up to today on which the weight differs from the day before */
+        public List<LocalDate> getChangeDates(InvestmentVehicle vehicle)
+        {
+            var today = LocalDate.now();
+
+            return vehicle2assignments.getOrDefault(vehicle, List.of()).stream() //
+                            .flatMap(a -> a.getHistory().stream()) //
+                            .map(DatedValues.Entry::validFrom) //
+                            .filter(d -> !d.isAfter(today)) //
+                            .distinct().sorted() //
+                            .filter(d -> sumOfWeights(vehicle, d) != sumOfWeights(vehicle, d.minusDays(1))) //
+                            .toList();
         }
 
         public ReadOnlyAccount asReadOnly(Account account)
@@ -132,12 +166,9 @@ public class ClientClassificationFilter implements ClientFilter
             adaptPortfolioTransactions(state, portfolio);
 
         for (Account account : client.getAccounts())
-        {
-            if (state.isCategorized(account))
-                adaptAccountTransactions(state, account);
-            else
-                collectSecurityRelatedTx(state, account);
-        }
+            adaptAccountTransactions(state, account);
+
+        bookWeightChanges(state, client);
 
         for (Security security : state.categorizedSecurities)
             pseudoClient.internalAddSecurity(security);
@@ -149,9 +180,11 @@ public class ClientClassificationFilter implements ClientFilter
     {
         for (PortfolioTransaction t : portfolio.getTransactions())
         {
+            LocalDate date = t.getDateTime().toLocalDate();
+
             // only transactions of securities assigned to the classification
             // are relevant when filtering
-            if (!state.isCategorized(t.getSecurity()))
+            if (!state.isCategorized(t.getSecurity(), date))
                 continue;
 
             switch (t.getType())
@@ -160,19 +193,19 @@ public class ClientClassificationFilter implements ClientFilter
                 case SELL:
                     Account account = (Account) t.getCrossEntry().getCrossOwner(t);
 
-                    if (!state.isCategorized(account))
+                    if (!state.isCategorized(account, date))
                         addDeliveryT(state, portfolio, t,
                                         t.getType() == PortfolioTransaction.Type.BUY
                                                         ? PortfolioTransaction.Type.DELIVERY_INBOUND
                                                         : PortfolioTransaction.Type.DELIVERY_OUTBOUND,
-                                        state.getWeight(t.getSecurity()));
+                                        state.getWeight(t.getSecurity(), date));
                     else
                         addBuySellT(state, portfolio, t);
                     break;
 
                 case DELIVERY_INBOUND:
                 case DELIVERY_OUTBOUND:
-                    addDeliveryT(state, portfolio, t, t.getType(), state.getWeight(t.getSecurity()));
+                    addDeliveryT(state, portfolio, t, t.getType(), state.getWeight(t.getSecurity(), date));
                     break;
 
                 case TRANSFER_OUT:
@@ -181,7 +214,8 @@ public class ClientClassificationFilter implements ClientFilter
                 case TRANSFER_IN:
                     PortfolioTransferEntry entry = (PortfolioTransferEntry) t.getCrossEntry();
                     ClientFilterHelper.recreateTransfer(entry, state.asReadOnly(entry.getSourcePortfolio()),
-                                    state.asReadOnly(entry.getTargetPortfolio()), state.getWeight(t.getSecurity()));
+                                    state.asReadOnly(entry.getTargetPortfolio()),
+                                    state.getWeight(t.getSecurity(), date));
                     break;
                 default:
                     throw new UnsupportedOperationException();
@@ -191,14 +225,15 @@ public class ClientClassificationFilter implements ClientFilter
 
     private void addBuySellT(CalculationState state, Portfolio portfolio, PortfolioTransaction t)
     {
-        BigDecimal securityWeight = state.getWeight(t.getSecurity());
+        LocalDate date = t.getDateTime().toLocalDate();
+        BigDecimal securityWeight = state.getWeight(t.getSecurity(), date);
 
         long taxes = value(t.getUnitSum(Unit.Type.TAX).getAmount(), securityWeight);
         long securityAmount = value(t.getAmount(), securityWeight);
         securityAmount = t.getType() == PortfolioTransaction.Type.BUY ? securityAmount - taxes : securityAmount + taxes;
 
         Account account = (Account) t.getCrossEntry().getCrossOwner(t);
-        BigDecimal accountWeight = state.getWeight(account);
+        BigDecimal accountWeight = state.getWeight(account, date);
         long accountAmount = value(t.getAmount(), accountWeight);
 
         long commonAmount = Math.min(securityAmount, accountAmount);
@@ -295,10 +330,17 @@ public class ClientClassificationFilter implements ClientFilter
 
     private void adaptAccountTransactions(CalculationState state, Account account)
     {
-        BigDecimal accountWeight = state.getWeight(account);
-
         for (AccountTransaction t : account.getTransactions())
         {
+            LocalDate date = t.getDateTime().toLocalDate();
+
+            if (!state.isCategorized(account, date))
+            {
+                collectSecurityRelatedTx(state, account, t);
+                continue;
+            }
+
+            BigDecimal accountWeight = state.getWeight(account, date);
             long amount = value(t.getAmount(), accountWeight);
 
             switch (t.getType())
@@ -308,19 +350,19 @@ public class ClientClassificationFilter implements ClientFilter
                     // buy/sell transactions are handled by the
                     // #adaptPortfolioTransactions method), create a deposit or
                     // withdrawal in the account
-                    if (!state.isCategorized(t.getSecurity()))
+                    if (!state.isCategorized(t.getSecurity(), date))
                         state.asReadOnly(account).internalAddTransaction(
                                         copyWithNote(t, amount, AccountTransaction.Type.DEPOSIT));
                     break;
 
                 case BUY:
-                    if (!state.isCategorized(t.getSecurity()))
+                    if (!state.isCategorized(t.getSecurity(), date))
                         state.asReadOnly(account).internalAddTransaction(
                                         copyWithNote(t, amount, AccountTransaction.Type.REMOVAL));
                     break;
 
                 case DIVIDENDS:
-                    if (!state.isCategorized(t.getSecurity()))
+                    if (!state.isCategorized(t.getSecurity(), date))
                         state.asReadOnly(account).internalAddTransaction(
                                         copyWithNote(t, amount, AccountTransaction.Type.DEPOSIT));
                     else
@@ -328,7 +370,7 @@ public class ClientClassificationFilter implements ClientFilter
                     break;
 
                 case FEES_REFUND:
-                    if (t.getSecurity() != null && state.isCategorized(t.getSecurity()))
+                    if (t.getSecurity() != null && state.isCategorized(t.getSecurity(), date))
                         addSecurityRelatedAccountT(state, account, t);
                     else if (t.getSecurity() != null)
                         state.asReadOnly(account).internalAddTransaction(
@@ -338,7 +380,7 @@ public class ClientClassificationFilter implements ClientFilter
                     break;
 
                 case FEES:
-                    if (t.getSecurity() != null && state.isCategorized(t.getSecurity()))
+                    if (t.getSecurity() != null && state.isCategorized(t.getSecurity(), date))
                         addSecurityRelatedAccountT(state, account, t);
                     else if (t.getSecurity() != null)
                         state.asReadOnly(account).internalAddTransaction(
@@ -351,7 +393,7 @@ public class ClientClassificationFilter implements ClientFilter
                     // if the outbound account is not categorized, create a
                     // deposit right away. Otherwise a full transfer transaction
                     // is created.
-                    if (!state.isCategorized((Account) t.getCrossEntry().getCrossOwner(t)))
+                    if (!state.isCategorized((Account) t.getCrossEntry().getCrossOwner(t), date))
                         state.asReadOnly(account).internalAddTransaction(
                                         copyWithNote(t, amount, AccountTransaction.Type.DEPOSIT));
                     else
@@ -362,7 +404,7 @@ public class ClientClassificationFilter implements ClientFilter
                     // transfer transactions are from the inbound account (see
                     // above); only if the inbound account is not categorized,
                     // then create a withdrawal transaction
-                    if (!state.isCategorized((Account) t.getCrossEntry().getCrossOwner(t)))
+                    if (!state.isCategorized((Account) t.getCrossEntry().getCrossOwner(t), date))
                         state.asReadOnly(account).internalAddTransaction(
                                         copyWithNote(t, amount, AccountTransaction.Type.REMOVAL));
                     break;
@@ -383,9 +425,9 @@ public class ClientClassificationFilter implements ClientFilter
                 case REMOVAL:
                 case INTEREST:
                 case INTEREST_CHARGE:
-                    long taxes = value(t.getUnitSum(Unit.Type.TAX).getAmount(), accountWeight); // for INTEREST
-                    state.asReadOnly(account)
-                                    .internalAddTransaction(copyWithNote(t, amount + taxes, t.getType()));
+                    long taxes = value(t.getUnitSum(Unit.Type.TAX).getAmount(), accountWeight); // for
+                                                                                                // INTEREST
+                    state.asReadOnly(account).internalAddTransaction(copyWithNote(t, amount + taxes, t.getType()));
                     if (taxes != 0)
                         state.asReadOnly(account).internalAddTransaction(new AccountTransaction(t.getDateTime(),
                                         t.getCurrencyCode(), taxes, null, AccountTransaction.Type.REMOVAL));
@@ -399,8 +441,9 @@ public class ClientClassificationFilter implements ClientFilter
 
     private void addSecurityRelatedAccountT(CalculationState state, Account account, AccountTransaction t)
     {
-        BigDecimal accountWeight = state.getWeight(account);
-        BigDecimal securityWeight = state.getWeight(t.getSecurity());
+        LocalDate date = t.getDateTime().toLocalDate();
+        BigDecimal accountWeight = state.getWeight(account, date);
+        BigDecimal securityWeight = state.getWeight(t.getSecurity(), date);
 
         long taxes = value(t.getUnitSum(Unit.Type.TAX).getAmount(), securityWeight);
         long amount = value(t.getAmount(), securityWeight);
@@ -428,8 +471,9 @@ public class ClientClassificationFilter implements ClientFilter
     {
         Account outboundAccount = (Account) t.getCrossEntry().getCrossOwner(t);
 
-        BigDecimal inboundWeight = state.getWeight(inboundAccount);
-        BigDecimal outboundWeight = state.getWeight(outboundAccount);
+        LocalDate date = t.getDateTime().toLocalDate();
+        BigDecimal inboundWeight = state.getWeight(inboundAccount, date);
+        BigDecimal outboundWeight = state.getWeight(outboundAccount, date);
 
         if (inboundWeight.compareTo(outboundWeight) == 0
                         && inboundWeight.compareTo(Classification.ONE_HUNDRED_PERCENT_BD) == 0)
@@ -490,66 +534,149 @@ public class ClientClassificationFilter implements ClientFilter
         return copy;
     }
 
-    private void collectSecurityRelatedTx(CalculationState state, Account account)
+    /*
+     * A change of weight is neither a gain nor a loss: what moves into or out
+     * of the classification is booked at the market value of the day before.
+     * Inflows are booked at the start of the day the new weight is valid,
+     * outflows at the end of the day before, which is how the time-weighted
+     * return counts them.
+     */
+    private void bookWeightChanges(CalculationState state, Client client)
     {
-        ReadOnlyAccount readOnlyAccount = state.asReadOnly(account);
-
-        for (AccountTransaction t : account.getTransactions())
+        for (Security security : state.categorizedSecurities)
         {
-            if (t.getSecurity() == null || !state.isCategorized(t.getSecurity()))
-                continue;
-
-            BigDecimal weight = state.getWeight(t.getSecurity());
-
-            switch (t.getType())
+            for (LocalDate date : state.getChangeDates(security))
             {
-                case DIVIDENDS:
-                    long taxes = value(t.getUnitSum(Unit.Type.TAX).getAmount(), weight);
-                    long amount = value(t.getAmount(), weight);
+                long price = security.getSecurityPrice(date.minusDays(1)).getValue();
+                BigDecimal weight = state.getWeight(security, date);
 
-                    AccountTransaction copy = new AccountTransaction(t.getDateTime(), t.getCurrencyCode(),
-                                    amount + taxes, t.getSecurity(), t.getType());
-                    copy.setNote(t.getNote());
+                for (Portfolio portfolio : client.getPortfolios())
+                {
+                    ReadOnlyPortfolio filtered = state.asReadOnly(portfolio);
+                    long delta = value(shares(portfolio, security, date), weight) - shares(filtered, security, date);
 
-                    t.getUnits().filter(u -> u.getType() != Unit.Type.TAX).forEach(u -> copy.addUnit(value(u, weight)));
-
-                    readOnlyAccount.internalAddTransaction(copy);
-                    readOnlyAccount.internalAddTransaction(new AccountTransaction(t.getDateTime(), t.getCurrencyCode(),
-                                    amount + taxes, null, AccountTransaction.Type.REMOVAL));
-                    break;
-                case FEES:
-                    AccountTransaction feeCopy = new AccountTransaction(t.getDateTime(), t.getCurrencyCode(),
-                                    value(t.getAmount(), weight), t.getSecurity(), t.getType());
-                    feeCopy.setNote(t.getNote());
-                    readOnlyAccount.internalAddTransaction(feeCopy);
-                    readOnlyAccount.internalAddTransaction(new AccountTransaction(t.getDateTime(), t.getCurrencyCode(),
-                                    value(t.getAmount(), weight), null, AccountTransaction.Type.DEPOSIT));
-                    break;
-                case FEES_REFUND:
-                    AccountTransaction refundCopy = new AccountTransaction(t.getDateTime(), t.getCurrencyCode(),
-                                    value(t.getAmount(), weight), t.getSecurity(), t.getType());
-                    refundCopy.setNote(t.getNote());
-                    readOnlyAccount.internalAddTransaction(refundCopy);
-                    readOnlyAccount.internalAddTransaction(new AccountTransaction(t.getDateTime(), t.getCurrencyCode(),
-                                    value(t.getAmount(), weight), null, AccountTransaction.Type.REMOVAL));
-                    break;
-                case TAXES:
-                case TAX_REFUND:
-                    // ignore taxes when calculating performance of
-                    // securities
-                case BUY:
-                case TRANSFER_IN:
-                case SELL:
-                case TRANSFER_OUT:
-                case DEPOSIT:
-                case REMOVAL:
-                case INTEREST:
-                case INTEREST_CHARGE:
-                    // do nothing
-                    break;
-                default:
-                    throw new UnsupportedOperationException();
+                    if (delta != 0)
+                        filtered.internalAddTransaction(delivery(security, delta, price, date));
+                }
             }
+        }
+
+        for (Account account : client.getAccounts())
+        {
+            ReadOnlyAccount filtered = state.asReadOnly(account);
+
+            for (LocalDate date : state.getChangeDates(account))
+            {
+                LocalDateTime start = date.atStartOfDay();
+                long delta = value(account.getCurrentAmount(start), state.getWeight(account, date))
+                                - filtered.getCurrentAmount(start);
+
+                if (delta == 0)
+                    continue;
+
+                AccountTransaction t = new AccountTransaction(bookingTime(delta, date), account.getCurrencyCode(),
+                                Math.abs(delta), null,
+                                delta > 0 ? AccountTransaction.Type.DEPOSIT : AccountTransaction.Type.REMOVAL);
+                t.setNote(Messages.LabelChangeOfClassificationWeight);
+                filtered.internalAddTransaction(t);
+            }
+        }
+    }
+
+    private LocalDateTime bookingTime(long delta, LocalDate date)
+    {
+        return delta > 0 ? date.atStartOfDay() : date.minusDays(1).atTime(23, 59);
+    }
+
+    private long shares(Portfolio portfolio, Security security, LocalDate before)
+    {
+        LocalDateTime start = before.atStartOfDay();
+
+        return portfolio.getTransactions().stream() //
+                        .filter(t -> t.getSecurity().equals(security) && t.getDateTime().isBefore(start)) //
+                        .mapToLong(t -> t.getType().isPurchase() ? t.getShares() : -t.getShares()) //
+                        .sum();
+    }
+
+    private PortfolioTransaction delivery(Security security, long delta, long price, LocalDate date)
+    {
+        long shares = Math.abs(delta);
+        long amount = BigDecimal.valueOf(shares) //
+                        .movePointLeft(Values.Share.precision()) //
+                        .multiply(BigDecimal.valueOf(price), Values.MC) //
+                        .movePointLeft(Values.Quote.precisionDeltaToMoney()) //
+                        .setScale(0, RoundingMode.HALF_UP).longValue();
+
+        PortfolioTransaction t = new PortfolioTransaction();
+        t.setType(delta > 0 ? PortfolioTransaction.Type.DELIVERY_INBOUND : PortfolioTransaction.Type.DELIVERY_OUTBOUND);
+        t.setDateTime(bookingTime(delta, date));
+        t.setSecurity(security);
+        t.setCurrencyCode(security.getCurrencyCode());
+        t.setShares(shares);
+        t.setAmount(amount);
+        t.setNote(Messages.LabelChangeOfClassificationWeight);
+        return t;
+    }
+
+    /* for dates on which the account is not part of the classification */
+    private void collectSecurityRelatedTx(CalculationState state, Account account, AccountTransaction t)
+    {
+        LocalDate date = t.getDateTime().toLocalDate();
+
+        if (t.getSecurity() == null || !state.isCategorized(t.getSecurity(), date))
+            return;
+
+        ReadOnlyAccount readOnlyAccount = state.asReadOnly(account);
+        BigDecimal weight = state.getWeight(t.getSecurity(), date);
+
+        switch (t.getType())
+        {
+            case DIVIDENDS:
+                long taxes = value(t.getUnitSum(Unit.Type.TAX).getAmount(), weight);
+                long amount = value(t.getAmount(), weight);
+
+                AccountTransaction copy = new AccountTransaction(t.getDateTime(), t.getCurrencyCode(), amount + taxes,
+                                t.getSecurity(), t.getType());
+                copy.setNote(t.getNote());
+
+                t.getUnits().filter(u -> u.getType() != Unit.Type.TAX).forEach(u -> copy.addUnit(value(u, weight)));
+
+                readOnlyAccount.internalAddTransaction(copy);
+                readOnlyAccount.internalAddTransaction(new AccountTransaction(t.getDateTime(), t.getCurrencyCode(),
+                                amount + taxes, null, AccountTransaction.Type.REMOVAL));
+                break;
+            case FEES:
+                AccountTransaction feeCopy = new AccountTransaction(t.getDateTime(), t.getCurrencyCode(),
+                                value(t.getAmount(), weight), t.getSecurity(), t.getType());
+                feeCopy.setNote(t.getNote());
+                readOnlyAccount.internalAddTransaction(feeCopy);
+                readOnlyAccount.internalAddTransaction(new AccountTransaction(t.getDateTime(), t.getCurrencyCode(),
+                                value(t.getAmount(), weight), null, AccountTransaction.Type.DEPOSIT));
+                break;
+            case FEES_REFUND:
+                AccountTransaction refundCopy = new AccountTransaction(t.getDateTime(), t.getCurrencyCode(),
+                                value(t.getAmount(), weight), t.getSecurity(), t.getType());
+                refundCopy.setNote(t.getNote());
+                readOnlyAccount.internalAddTransaction(refundCopy);
+                readOnlyAccount.internalAddTransaction(new AccountTransaction(t.getDateTime(), t.getCurrencyCode(),
+                                value(t.getAmount(), weight), null, AccountTransaction.Type.REMOVAL));
+                break;
+            case TAXES:
+            case TAX_REFUND:
+                // ignore taxes when calculating performance of
+                // securities
+            case BUY:
+            case TRANSFER_IN:
+            case SELL:
+            case TRANSFER_OUT:
+            case DEPOSIT:
+            case REMOVAL:
+            case INTEREST:
+            case INTEREST_CHARGE:
+                // do nothing
+                break;
+            default:
+                throw new UnsupportedOperationException();
         }
     }
 }

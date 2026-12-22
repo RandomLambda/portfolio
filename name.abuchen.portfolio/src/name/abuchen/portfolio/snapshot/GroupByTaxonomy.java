@@ -112,14 +112,18 @@ public final class GroupByTaxonomy
                 public void visit(Classification classification, Assignment assignment)
                 {
                     Item item = vehicle2position.get(assignment.getInvestmentVehicle());
-                    if (item != null)
+                    int weight = assignment.getWeight(date);
+
+                    // no empty position for an instrument that is elsewhere on
+                    // this date
+                    if (item != null && (weight != 0 || !assignment.hasHistory()))
                     {
                         // record (a)
-                        item.weight += assignment.getWeight();
+                        item.weight += weight;
 
                         // add to map of this classification + record (b)
                         vehicle2item.computeIfAbsent(assignment.getInvestmentVehicle(),
-                                        v -> new Item(item.position)).weight += assignment.getWeight();
+                                        v -> new Item(item.position)).weight += weight;
                     }
                 }
             });

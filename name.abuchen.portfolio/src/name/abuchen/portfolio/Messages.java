@@ -129,6 +129,7 @@ public class Messages extends NLS
     public static String IssueTransactionMissingCurrencyCode;
     public static String IssueTransactionWithoutDate;
     public static String LabelAssetAllocation;
+    public static String LabelChangeOfClassificationWeight;
     public static String LabelCloseBrowserWindowAndGoBackToApplication;
     public static String LabelCommodity;
     public static String LabelCostMethodFIFO;
