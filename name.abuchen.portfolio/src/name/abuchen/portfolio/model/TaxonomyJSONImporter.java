@@ -3,14 +3,18 @@ package name.abuchen.portfolio.model;
 import java.io.IOException;
 import java.io.Reader;
 import java.text.MessageFormat;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -136,6 +140,8 @@ public class TaxonomyJSONImporter
         private final List<Classification> processedCategoriesInOrder = new ArrayList<>();
     }
 
+    private static final String VALID_FROM = "validFrom"; //$NON-NLS-1$
+
     private final Client client;
     private final Taxonomy taxonomy;
     private final boolean preserveNameAndDescription;
@@ -177,8 +183,7 @@ public class TaxonomyJSONImporter
         {
             Gson gson = new Gson();
             Map<String, Object> jsonData = gson.fromJson(reader, new TypeToken<Map<String, Object>>()
-            {
-            }.getType());
+            {}.getType());
 
             return importTaxonomy(jsonData);
         }
@@ -405,7 +410,7 @@ public class TaxonomyJSONImporter
                     }
                 }
             }
-            catch (ClassCastException e)
+            catch (ClassCastException | DateTimeParseException e)
             {
                 // happens if attributes cannot be cast to the expected type
                 var name = (String) identifiers.get("name"); //$NON-NLS-1$
@@ -437,41 +442,28 @@ public class TaxonomyJSONImporter
         if (categories == null)
             return;
 
-        // track total weight to prevent imports with a weight sum > 100%
-        var totalWeight = 0;
+        if (categories.stream().anyMatch(c -> c.get(VALID_FROM) != null))
+        {
+            importDatedWeights(categories, investmentVehicle, existingAssignments, state, result);
+            return;
+        }
+
+        // track the accepted weights to prevent imports with a sum > 100% on
+        // any date
+        var accepted = new ArrayList<Assignment>();
 
         for (var category : categories)
         {
-            var key = (String) category.get("key"); //$NON-NLS-1$
-            var path = (List<String>) category.get("path"); //$NON-NLS-1$
             var weight = (Double) category.get("weight"); //$NON-NLS-1$
+            var history = parseHistory((List<Map<String, Object>>) category.get("history")); //$NON-NLS-1$
 
-            Classification classification = null;
-
-            if (key != null && !key.isEmpty())
-            {
-                classification = findClassificationByKey(state, key);
-            }
-
-            if (classification == null && path != null && !path.isEmpty())
-            {
-                classification = findClassificationByPath(path);
-            }
-
+            var classification = findClassification(category, investmentVehicle, state, result);
             if (classification == null)
-            {
-                result.addChange(new ChangeEntry(Assignment.class, Operation.SKIPPED,
-                                MessageFormat.format("Category not found for {0}", investmentVehicle.getName()))); //$NON-NLS-1$
-
                 continue;
-            }
 
-            // convert weight from percentage to internal format
-            int weightValue = weight == null ? Classification.ONE_HUNDRED_PERCENT
-                            : Math.clamp((int) Math.round(weight * Values.Weight.factor()), 0,
-                                            Classification.ONE_HUNDRED_PERCENT);
+            int weightValue = toWeight(weight);
 
-            if (weightValue == 0)
+            if (weightValue == 0 && history.isEmpty())
             {
                 result.addChange(new ChangeEntry(Assignment.class, Operation.SKIPPED,
                                 MessageFormat.format("Skipping assignment with weight {0} for {1} in {2}", weight, //$NON-NLS-1$
@@ -479,62 +471,231 @@ public class TaxonomyJSONImporter
                 continue;
             }
 
-            if (totalWeight + weightValue > Classification.ONE_HUNDRED_PERCENT)
+            // the state of the assignment after the import
+            var current = existingAssignments.get(classification);
+            var target = current != null ? current.copyWith(investmentVehicle)
+                            : new Classification.Assignment(investmentVehicle, weightValue);
+            if (!history.isEmpty())
+                target.setHistory(weightValue, history);
+            else if (current != null)
+                target.setWeight(weightValue);
+
+            accepted.add(target);
+            if (isOverAllocated(accepted))
             {
+                accepted.remove(accepted.size() - 1);
                 result.addChange(new ChangeEntry(Assignment.class, Operation.ERROR,
                                 MessageFormat.format("Total weight exceeds 100% for {0} in {1}", //$NON-NLS-1$
                                                 investmentVehicle.getName(), getPathString(classification))));
                 continue;
             }
 
-            totalWeight += weightValue;
-
             // check if assignment already exists
             var existingAssignment = existingAssignments.remove(classification);
 
             if (existingAssignment != null)
-            {
-                if (existingAssignment.getWeight() != weightValue)
-                {
-                    result.addModifiedObject(existingAssignment);
-                    result.addChange(new ChangeEntry(Assignment.class, Operation.UPDATE,
-                                    MessageFormat.format("Updated weight {0} for {1} in {2}", //$NON-NLS-1$
-                                                    Values.WeightPercent.format(weightValue),
-                                                    investmentVehicle.getName(), getPathString(classification))));
-
-                    existingAssignment.setWeight(weightValue);
-                }
-            }
+                updateAssignment(existingAssignment, target, classification, result);
             else
-            {
-                // Create new assignment
-                var newAssignment = new Classification.Assignment(investmentVehicle, weightValue);
-
-                // during dry-run, new assignments might not get a valid
-                // new rank because previous assignments have not been
-                // added. We ignore this here to keep the code simpler.
-                int topRank = classification.getAssignments().stream().mapToInt(Assignment::getRank).max().orElse(0);
-                newAssignment.setRank(topRank + 1);
-
-                result.addCreatedObject(newAssignment);
-                result.addChange(new ChangeEntry(Assignment.class, Operation.CREATE,
-                                MessageFormat.format("Created assignment with weight {0} for {1} in {2}", //$NON-NLS-1$
-                                                Values.WeightPercent.format(weightValue), investmentVehicle.getName(),
-                                                getPathString(classification))));
-
-                classification.addAssignment(newAssignment);
-            }
+                createAssignment(classification, target, result);
         }
 
         for (var entry : existingAssignments.entrySet())
-        {
-            result.addChange(new ChangeEntry(Assignment.class, Operation.DELETE,
-                            MessageFormat.format("Deleted assignment with weight {0} for {1} in {2}", //$NON-NLS-1$
-                                            Values.WeightPercent.format(entry.getValue().getWeight()),
-                                            investmentVehicle.getName(), getPathString(entry.getKey()))));
+            deleteAssignment(entry.getKey(), entry.getValue(), result);
+    }
 
-            entry.getKey().removeAssignment(entry.getValue());
+    /**
+     * Appends weights that are valid from a date. The entries of one date are
+     * the complete allocation from that date; earlier and later periods stay as
+     * they are.
+     */
+    private void importDatedWeights(List<Map<String, Object>> categories, InvestmentVehicle investmentVehicle,
+                    Map<Classification, Classification.Assignment> existingAssignments, ImportProcessingState state,
+                    ImportResult result)
+    {
+        if (categories.stream().anyMatch(c -> c.get(VALID_FROM) == null))
+        {
+            result.addChange(new ChangeEntry(Assignment.class, Operation.ERROR, MessageFormat.format(
+                            "Entries with and without validFrom are mixed for {0}", investmentVehicle.getName()))); //$NON-NLS-1$
+            return;
         }
+
+        var date2weights = new TreeMap<LocalDate, Map<Classification, Integer>>();
+        for (var category : categories)
+        {
+            var date = parseDate((String) category.get(VALID_FROM));
+            var classification = findClassification(category, investmentVehicle, state, result);
+            if (classification != null)
+                date2weights.computeIfAbsent(date, d -> new LinkedHashMap<>()).merge(classification,
+                                toWeight((Double) category.get("weight")), Integer::sum); //$NON-NLS-1$
+        }
+
+        var timeline = WeightTimeline.of(taxonomy, investmentVehicle);
+        var isNew = timeline.getColumns().isEmpty();
+
+        date2weights.forEach((date, weights) -> {
+            weights.keySet().forEach(timeline::addColumn);
+            timeline.addRow(date);
+            timeline.getColumns().forEach(c -> timeline.setWeight(c, date, weights.getOrDefault(c, 0)));
+        });
+
+        // without any earlier assignment the first weights apply to the past
+        // too
+        if (isNew && !date2weights.isEmpty())
+        {
+            var first = date2weights.firstKey();
+            timeline.getColumns().forEach(
+                            c -> timeline.setWeight(c, WeightTimeline.BEGINNING, timeline.getWeight(c, first)));
+        }
+
+        var overAllocation = timeline.getFirstOverAllocation();
+        if (overAllocation.isPresent())
+        {
+            result.addChange(new ChangeEntry(Assignment.class, Operation.ERROR,
+                            MessageFormat.format("Total weight exceeds 100% for {0} on {1}", //$NON-NLS-1$
+                                            investmentVehicle.getName(),
+                                            overAllocation.get().equals(WeightTimeline.BEGINNING)
+                                                            ? date2weights.firstKey()
+                                                            : overAllocation.get())));
+            return;
+        }
+
+        for (var classification : timeline.getColumns())
+        {
+            var existing = existingAssignments.get(classification);
+
+            if (!timeline.isHeld(classification))
+            {
+                if (existing != null)
+                    deleteAssignment(classification, existing, result);
+                continue;
+            }
+
+            var target = existing != null ? existing.copyWith(investmentVehicle)
+                            : new Classification.Assignment(investmentVehicle);
+            timeline.applyTo(classification, target);
+
+            if (existing != null)
+                updateAssignment(existing, target, classification, result);
+            else
+                createAssignment(classification, target, result);
+        }
+    }
+
+    private Classification findClassification(Map<String, Object> category, InvestmentVehicle investmentVehicle,
+                    ImportProcessingState state, ImportResult result)
+    {
+        var key = (String) category.get("key"); //$NON-NLS-1$
+        @SuppressWarnings("unchecked")
+        var path = (List<String>) category.get("path"); //$NON-NLS-1$
+
+        Classification classification = null;
+
+        if (key != null && !key.isEmpty())
+        {
+            classification = findClassificationByKey(state, key);
+        }
+
+        if (classification == null && path != null && !path.isEmpty())
+        {
+            classification = findClassificationByPath(path);
+        }
+
+        if (classification == null)
+        {
+            result.addChange(new ChangeEntry(Assignment.class, Operation.SKIPPED,
+                            MessageFormat.format("Category not found for {0}", investmentVehicle.getName()))); //$NON-NLS-1$
+        }
+
+        return classification;
+    }
+
+    /* converts a weight from percentage to the internal format */
+    private int toWeight(Double weight)
+    {
+        return weight == null ? Classification.ONE_HUNDRED_PERCENT
+                        : Math.clamp((int) Math.round(weight * Values.Weight.factor()), 0,
+                                        Classification.ONE_HUNDRED_PERCENT);
+    }
+
+    private List<DatedValues.Entry<Integer>> parseHistory(List<Map<String, Object>> history)
+    {
+        if (history == null)
+            return List.of();
+
+        return history.stream() //
+                        .map(entry -> new DatedValues.Entry<>(parseDate((String) entry.get(VALID_FROM)),
+                                        toWeight((Double) entry.get("weight")))) //$NON-NLS-1$
+                        .toList();
+    }
+
+    private LocalDate parseDate(String date)
+    {
+        if (date == null)
+            throw new DateTimeParseException("validFrom is missing", "", 0); //$NON-NLS-1$ //$NON-NLS-2$
+
+        return LocalDate.parse(date);
+    }
+
+    private boolean isOverAllocated(List<Assignment> assignments)
+    {
+        var columns = new LinkedHashMap<Integer, Assignment>();
+        assignments.forEach(a -> columns.put(columns.size(), a));
+        return WeightTimeline.of(columns).getFirstOverAllocation().isPresent();
+    }
+
+    private void updateAssignment(Assignment existing, Assignment target, Classification classification,
+                    ImportResult result)
+    {
+        if (existing.getInitialWeight() == target.getInitialWeight()
+                        && existing.getHistory().equals(target.getHistory()))
+            return;
+
+        result.addModifiedObject(existing);
+        result.addChange(new ChangeEntry(Assignment.class, Operation.UPDATE,
+                        MessageFormat.format("Updated weight {0} for {1} in {2}", describeWeight(target), //$NON-NLS-1$
+                                        existing.getInvestmentVehicle().getName(), getPathString(classification))));
+
+        existing.setHistory(target.getInitialWeight(), target.getHistory());
+    }
+
+    private void createAssignment(Classification classification, Assignment newAssignment, ImportResult result)
+    {
+        // during dry-run, new assignments might not get a valid new rank
+        // because previous assignments have not been added. We ignore this
+        // here to keep the code simpler.
+        int topRank = classification.getAssignments().stream().mapToInt(Assignment::getRank).max().orElse(0);
+        newAssignment.setRank(topRank + 1);
+
+        result.addCreatedObject(newAssignment);
+        result.addChange(new ChangeEntry(Assignment.class, Operation.CREATE,
+                        MessageFormat.format("Created assignment with weight {0} for {1} in {2}", //$NON-NLS-1$
+                                        describeWeight(newAssignment), newAssignment.getInvestmentVehicle().getName(),
+                                        getPathString(classification))));
+
+        classification.addAssignment(newAssignment);
+    }
+
+    private void deleteAssignment(Classification classification, Assignment assignment, ImportResult result)
+    {
+        result.addChange(new ChangeEntry(Assignment.class, Operation.DELETE,
+                        MessageFormat.format("Deleted assignment with weight {0} for {1} in {2}", //$NON-NLS-1$
+                                        describeWeight(assignment), assignment.getInvestmentVehicle().getName(),
+                                        getPathString(classification))));
+
+        classification.removeAssignment(assignment);
+    }
+
+    /* today's weight, followed by the changes if it varies over time */
+    private String describeWeight(Assignment assignment)
+    {
+        var weight = Values.WeightPercent.format(assignment.getWeight());
+        if (!assignment.hasHistory())
+            return weight;
+
+        return weight + assignment.getHistory().stream() //
+                        .map(e -> e.validFrom() + ": " + Values.WeightPercent.format(e.value())) //$NON-NLS-1$
+                        .collect(Collectors.joining(", ", " (" //$NON-NLS-1$ //$NON-NLS-2$
+                                        + Values.WeightPercent.format(assignment.getInitialWeight()) + "; ", ")")); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     /**

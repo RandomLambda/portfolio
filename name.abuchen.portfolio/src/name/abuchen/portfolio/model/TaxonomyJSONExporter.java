@@ -196,9 +196,19 @@ public class TaxonomyJSONExporter implements Exporter
                 var path = classification.getPathToRoot().stream().skip(1).map(c -> c.getName()).toList();
                 category.put("path", path); //$NON-NLS-1$
 
-                // Weight as percentage
-                double weightPercent = (double) assignment.getWeight() / Values.Weight.factor();
-                category.put("weight", weightPercent); //$NON-NLS-1$
+                // Weight as percentage, valid before the first change
+                category.put("weight", toPercent(assignment.getInitialWeight())); //$NON-NLS-1$
+
+                if (assignment.hasHistory())
+                {
+                    var history = assignment.getHistory().stream().map(c -> {
+                        var change = new LinkedHashMap<>();
+                        change.put("validFrom", c.validFrom().toString()); //$NON-NLS-1$
+                        change.put("weight", toPercent(c.value())); //$NON-NLS-1$
+                        return change;
+                    }).toList();
+                    category.put("history", history); //$NON-NLS-1$
+                }
 
                 categories.add(category);
             }
@@ -206,5 +216,10 @@ public class TaxonomyJSONExporter implements Exporter
             instrument.put("categories", categories); //$NON-NLS-1$
             instruments.add(instrument);
         }
+    }
+
+    private double toPercent(int weight)
+    {
+        return (double) weight / Values.Weight.factor();
     }
 }
