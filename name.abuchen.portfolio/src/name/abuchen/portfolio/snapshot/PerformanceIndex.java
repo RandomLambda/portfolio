@@ -102,7 +102,7 @@ public class PerformanceIndex
     public static PerformanceIndex forClassification(Client client, CurrencyConverter converter,
                     Classification classification, Interval reportInterval, List<Exception> warnings)
     {
-        Client filteredClient = new ClientClassificationFilter(classification).filter(client);
+        Client filteredClient = new ClientClassificationFilter(classification, converter).filter(client);
         return PerformanceIndex.forClient(filteredClient, converter, reportInterval, warnings);
     }
 

@@ -29,6 +29,8 @@ import name.abuchen.portfolio.model.PortfolioTransferEntry;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.Taxonomy.Visitor;
 import name.abuchen.portfolio.model.Transaction.Unit;
+import name.abuchen.portfolio.money.CurrencyConverter;
+import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.money.Values;
 
 /**
@@ -134,10 +136,23 @@ public class ClientClassificationFilter implements ClientFilter
     }
 
     private final Classification classification;
+    private final CurrencyConverter converter;
 
     public ClientClassificationFilter(Classification classification)
     {
+        this(classification, null);
+    }
+
+    /**
+     * @param converter
+     *            of the reporting currency. Without it, a weight change of an
+     *            instrument in a foreign currency is valued at the exchange rate
+     *            of the day it is booked instead of the day before.
+     */
+    public ClientClassificationFilter(Classification classification, CurrencyConverter converter)
+    {
         this.classification = classification;
+        this.converter = converter;
     }
 
     @Override
@@ -168,7 +183,7 @@ public class ClientClassificationFilter implements ClientFilter
         for (Account account : client.getAccounts())
             adaptAccountTransactions(state, account);
 
-        bookWeightChanges(state, client);
+        bookWeightChanges(state, client, pseudoClient);
 
         for (Security security : state.categorizedSecurities)
             pseudoClient.internalAddSecurity(security);
@@ -541,7 +556,7 @@ public class ClientClassificationFilter implements ClientFilter
      * outflows at the end of the day before, which is how the time-weighted
      * return counts them.
      */
-    private void bookWeightChanges(CalculationState state, Client client)
+    private void bookWeightChanges(CalculationState state, Client client, ReadOnlyClient pseudoClient)
     {
         for (Security security : state.categorizedSecurities)
         {
@@ -561,6 +576,8 @@ public class ClientClassificationFilter implements ClientFilter
             }
         }
 
+        ReadOnlyAccount clearing = null;
+
         for (Account account : client.getAccounts())
         {
             ReadOnlyAccount filtered = state.asReadOnly(account);
@@ -574,6 +591,14 @@ public class ClientClassificationFilter implements ClientFilter
                 if (delta == 0)
                     continue;
 
+                if (delta > 0 && isForeign(account.getCurrencyCode()))
+                {
+                    if (clearing == null)
+                        clearing = addClearingAccount(pseudoClient);
+                    bookInflow(clearing, filtered, delta, date);
+                    continue;
+                }
+
                 AccountTransaction t = new AccountTransaction(bookingTime(delta, date), account.getCurrencyCode(),
                                 Math.abs(delta), null,
                                 delta > 0 ? AccountTransaction.Type.DEPOSIT : AccountTransaction.Type.REMOVAL);
@@ -581,6 +606,54 @@ public class ClientClassificationFilter implements ClientFilter
                 filtered.internalAddTransaction(t);
             }
         }
+    }
+
+    private boolean isForeign(String currencyCode)
+    {
+        return converter != null && !converter.getTermCurrency().equals(currencyCode);
+    }
+
+    private ReadOnlyAccount addClearingAccount(ReadOnlyClient pseudoClient)
+    {
+        var account = new Account(Messages.LabelChangeOfClassificationWeight);
+        account.setCurrencyCode(converter.getTermCurrency());
+
+        var clearing = new ReadOnlyAccount(account);
+        pseudoClient.internalAddAccount(clearing);
+        return clearing;
+    }
+
+    /*
+     * A deposit in a foreign currency would be converted at the rate of its own
+     * day. So the value of the day before is deposited in the reporting currency
+     * and exchanged, which leaves the difference as a currency gain.
+     */
+    private void bookInflow(ReadOnlyAccount clearing, ReadOnlyAccount target, long delta, LocalDate date)
+    {
+        var forex = Money.of(target.getCurrencyCode(), delta);
+        var value = converter.convert(date.minusDays(1), forex);
+        var note = Messages.LabelChangeOfClassificationWeight;
+
+        var deposit = new AccountTransaction(date.atStartOfDay(), value.getCurrencyCode(), value.getAmount(), null,
+                        AccountTransaction.Type.DEPOSIT);
+        deposit.setNote(note);
+        clearing.internalAddTransaction(deposit);
+
+        var exchange = new AccountTransferEntry(clearing, target);
+        exchange.setDate(date.atStartOfDay());
+        exchange.setNote(note);
+        exchange.getSourceTransaction().setMonetaryAmount(value);
+        exchange.getTargetTransaction().setMonetaryAmount(forex);
+        exchange.getSourceTransaction().addUnit(grossValue(value, forex, date.minusDays(1)));
+
+        clearing.internalAddTransaction(exchange.getSourceTransaction());
+        target.internalAddTransaction(exchange.getTargetTransaction());
+    }
+
+    private Unit grossValue(Money value, Money forex, LocalDate date)
+    {
+        return new Unit(Unit.Type.GROSS_VALUE, value, forex,
+                        converter.getRate(date, forex.getCurrencyCode()).getValue());
     }
 
     private LocalDateTime bookingTime(long delta, LocalDate date)
@@ -611,10 +684,19 @@ public class ClientClassificationFilter implements ClientFilter
         t.setType(delta > 0 ? PortfolioTransaction.Type.DELIVERY_INBOUND : PortfolioTransaction.Type.DELIVERY_OUTBOUND);
         t.setDateTime(bookingTime(delta, date));
         t.setSecurity(security);
-        t.setCurrencyCode(security.getCurrencyCode());
+        t.setMonetaryAmount(Money.of(security.getCurrencyCode(), amount));
         t.setShares(shares);
-        t.setAmount(amount);
         t.setNote(Messages.LabelChangeOfClassificationWeight);
+
+        // an inflow would otherwise be converted at the rate of its own day
+        if (delta > 0 && isForeign(security.getCurrencyCode()))
+        {
+            var forex = t.getMonetaryAmount();
+            var value = converter.convert(date.minusDays(1), forex);
+            t.setMonetaryAmount(value);
+            t.addUnit(grossValue(value, forex, date.minusDays(1)));
+        }
+
         return t;
     }
 
