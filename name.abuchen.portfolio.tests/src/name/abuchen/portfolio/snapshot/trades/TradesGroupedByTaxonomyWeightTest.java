@@ -23,6 +23,7 @@ import name.abuchen.portfolio.model.Classification.Assignment;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.DatedValues;
 import name.abuchen.portfolio.model.Security;
+import name.abuchen.portfolio.model.SecurityPrice;
 import name.abuchen.portfolio.model.Taxonomy;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.snapshot.RandomClassifiedClient;
@@ -97,19 +98,58 @@ public class TradesGroupedByTaxonomyWeightTest
         assertThat(profits(trades), is(Map.of(Classification.UNASSIGNED_ID, Values.Amount.factorize(200))));
     }
 
+    private void assign(String classification, int before, String date, int after)
+    {
+        var assignment = new Assignment(security);
+        assignment.setHistory(before, List.of(new DatedValues.Entry<>(LocalDate.parse(date), after)));
+        taxonomy.getClassificationById(classification).addAssignment(assignment);
+    }
+
+    @Test
+    public void testThatAClosedTradeUsesTheWeightOfItsClosingDay() throws TradeCollectorException
+    {
+        var trades = closedTrade();
+        assign("one", 10000, "2016-01-01", 0);
+        assign("two", 0, "2016-01-01", 10000);
+
+        assertThat(profits(trades), is(Map.of("one", Values.Amount.factorize(200))));
+    }
+
+    @Test
+    public void testThatAChangeOnTheClosingDayApplies() throws TradeCollectorException
+    {
+        var trades = closedTrade();
+        assign("one", 10000, "2015-03-02", 2500);
+
+        assertThat(profits(trades), is(Map.of("one", Values.Amount.factorize(50), Classification.UNASSIGNED_ID,
+                        Values.Amount.factorize(150))));
+    }
+
     @Test
     public void testThatALeftClassificationIsOmitted() throws TradeCollectorException
     {
         var trades = closedTrade();
-        var left = new Assignment(security);
-        left.setHistory(10000, List.of(new DatedValues.Entry<>(LocalDate.parse("2016-01-01"), 0)));
-        taxonomy.getClassificationById("one").addAssignment(left);
+        assign("one", 10000, "2015-02-01", 0);
 
         var grouped = new TradesGroupedByTaxonomy(taxonomy, trades, new TestCurrencyConverter()).asList();
 
         assertThat(grouped.stream().map(c -> c.getTaxonomyClassification().getId()).toList(),
                         is(List.of(Classification.UNASSIGNED_ID)));
         assertThat(grouped.get(0).getTotalProfitLoss().getAmount(), is(Values.Amount.factorize(200)));
+    }
+
+    @Test
+    public void testThatAnOpenTradeUsesTheWeightOfToday() throws TradeCollectorException
+    {
+        security.addPrice(new SecurityPrice(LocalDate.parse("2015-02-02"), Values.Quote.factorize(120)));
+        new PortfolioBuilder(account) //
+                        .buy(security, "2015-01-02", Values.Share.factorize(10), Values.Amount.factorize(1000))
+                        .addTo(client);
+        var trades = new TradeCollector(client, new TestCurrencyConverter()).collect(security);
+        assign("one", 10000, "2016-01-01", 0);
+        assign("two", 0, "2016-01-01", 10000);
+
+        assertThat(profits(trades), is(Map.of("two", Values.Amount.factorize(200))));
     }
 
     @Test

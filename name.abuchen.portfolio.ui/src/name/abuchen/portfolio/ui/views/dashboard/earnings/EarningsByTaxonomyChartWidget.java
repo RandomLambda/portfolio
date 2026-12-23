@@ -1,7 +1,5 @@
 package name.abuchen.portfolio.ui.views.dashboard.earnings;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -31,6 +29,7 @@ import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Dashboard.Widget;
 import name.abuchen.portfolio.model.InvestmentVehicle;
 import name.abuchen.portfolio.model.Taxonomy;
+import name.abuchen.portfolio.model.WeightDistribution;
 import name.abuchen.portfolio.money.CurrencyConverter;
 import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.money.Values;
@@ -49,7 +48,7 @@ import name.abuchen.portfolio.ui.views.dashboard.charts.CircularChartWidget;
 import name.abuchen.portfolio.util.ColorConversion;
 import name.abuchen.portfolio.util.Interval;
 
-record Item(InvestmentVehicle vehicle, long value, int weight)
+record Item(InvestmentVehicle vehicle, long value, Map<LocalDate, Long> payments)
 {
 }
 
@@ -168,13 +167,11 @@ public class EarningsByTaxonomyChartWidget extends CircularChartWidget<Map<Inves
                     Money value = (grossNetType == GrossNetType.GROSS ? tx.getGrossValue() : tx.getMonetaryAmount())
                                     .with(converter.at(tx.getDateTime()));
 
-                    var item = result.computeIfAbsent(vehicle, v -> new Item(v, 0, Classification.ONE_HUNDRED_PERCENT));
+                    var item = result.computeIfAbsent(vehicle, v -> new Item(v, 0, new HashMap<>()));
+                    long signed = tx.getType().isCredit() ? value.getAmount() : -value.getAmount();
+                    item.payments().merge(tx.getDateTime().toLocalDate(), signed, Long::sum);
 
-                    item = new Item(item.vehicle(),
-                                    item.value() + (tx.getType().isCredit() ? value.getAmount() : -value.getAmount()),
-                                    Classification.ONE_HUNDRED_PERCENT);
-
-                    result.put(vehicle, item);
+                    result.put(vehicle, new Item(vehicle, item.value() + signed, item.payments()));
                 }
             }
 
@@ -191,7 +188,7 @@ public class EarningsByTaxonomyChartWidget extends CircularChartWidget<Map<Inves
 
         // work on a copy: the dashboard caches the calculated data and passes
         // the same map again when the widget is recreated (e.g. switching the
-        // dashboard tab). The items are distributed (and reduced) below.
+        // dashboard tab). Items are removed below.
         var vehicle2money = new HashMap<>(data);
 
         // pie charts cannot have negative pie slides --> remember the removed
@@ -216,32 +213,34 @@ public class EarningsByTaxonomyChartWidget extends CircularChartWidget<Map<Inves
         circularSeries.setSliceColor(getChart().getPlotArea().getBackground());
         Node rootNode = circularSeries.getRootNode();
 
+        // create unassigned chart nodes
+        Classification unassigned = new Classification(null, Classification.UNASSIGNED_ID,
+                        Messages.LabelWithoutClassification);
+
+        var distribution = new WeightDistribution<Classification>();
         for (Classification classification : taxonomy.getRoot().getChildren())
         {
-            final List<Assignment> assignments = classification.flattenAssignments().getAssignments();
+            for (Assignment assignment : classification.flattenAssignments().getAssignments())
+                distribution.add(classification, assignment);
+        }
 
-            List<Item> nodes = new ArrayList<>();
-            for (Assignment assignment : assignments)
-            {
-                Item item = vehicle2money.get(assignment.getInvestmentVehicle());
-                if (item == null || item.value() == 0 || assignment.getWeight() == 0)
-                    continue;
+        // each payment goes to the classification the instrument was in when it
+        // was paid
+        Map<Classification, List<Item>> classification2items = new HashMap<>();
+        for (Item item : vehicle2money.values())
+        {
+            distribution.split(item.vehicle(), item.payments(), unassigned).forEach((classification, value) -> {
+                if (value > 0)
+                    classification2items.computeIfAbsent(classification, c -> new ArrayList<>())
+                                    .add(new Item(item.vehicle(), value, Map.of()));
+                else if (value < 0)
+                    skippedDueToNegativeValue.add(new Item(item.vehicle(), value, Map.of()));
+            });
+        }
 
-                long value = item.value();
-
-                if (assignment.getWeight() < item.weight())
-                {
-                    value = BigDecimal.valueOf(value) //
-                                    .multiply(BigDecimal.valueOf(assignment.getWeight()), Values.MC) //
-                                    .divide(BigDecimal.valueOf(item.weight()), Values.MC)
-                                    .setScale(0, RoundingMode.HALF_DOWN).longValue();
-                }
-
-                vehicle2money.put(assignment.getInvestmentVehicle(), new Item(assignment.getInvestmentVehicle(),
-                                item.value() - value, item.weight() - assignment.getWeight()));
-
-                nodes.add(new Item(item.vehicle(), value, assignment.getWeight()));
-            }
+        for (Classification classification : taxonomy.getRoot().getChildren())
+        {
+            List<Item> nodes = classification2items.getOrDefault(classification, new ArrayList<>());
 
             Collections.sort(nodes, (a, b) -> Long.compare(b.value(), a.value()));
             long sum = nodes.stream().mapToLong(Item::value).sum();
@@ -255,12 +254,9 @@ public class EarningsByTaxonomyChartWidget extends CircularChartWidget<Map<Inves
             }
         }
 
-        // create unassigned chart nodes
-        Classification unassigned = new Classification(null, Classification.UNASSIGNED_ID,
-                        Messages.LabelWithoutClassification);
-        long sum = vehicle2money.values().stream().mapToLong(Item::value).sum();
-        vehicle2money.values().stream() //
-                        .filter(item -> item.value() > 0) //
+        List<Item> remaining = classification2items.getOrDefault(unassigned, List.of());
+        long sum = remaining.stream().mapToLong(Item::value).sum();
+        remaining.stream() //
                         .sorted((a, b) -> Long.compare(b.value(), a.value())) //
                         .forEach(item -> {
                             String nodeId = item.vehicle().getUUID();

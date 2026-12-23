@@ -72,10 +72,6 @@ public class TradesGroupedByTaxonomy
                 if (classification.getParent() == null) // skip root
                     return;
 
-                // no empty entry for a classification the security has left
-                if (assignment.getWeight() == 0 && assignment.hasHistory())
-                    return;
-
                 InvestmentVehicle vehicle = assignment.getInvestmentVehicle();
                 if (!(vehicle instanceof Security))
                     return;
@@ -91,6 +87,13 @@ public class TradesGroupedByTaxonomy
                         if (trade.getProfitLoss() == null || trade.getProfitLoss().getCurrencyCode() == null)
                             continue;
 
+                        int weightOfTrade = assignment.getWeight(valueDate(trade));
+
+                        // no empty entry for a classification the security was
+                        // not in
+                        if (weightOfTrade == 0 && assignment.hasHistory())
+                            continue;
+
                         String currencyCode = trade.getProfitLoss().getCurrencyCode();
 
                         Object key = multiCurrencyMode
@@ -102,10 +105,10 @@ public class TradesGroupedByTaxonomy
                                                         ? new TradeCategory(classification, converter, currencyCode)
                                                         : new TradeCategory(classification, converter));
 
-                        double weight = assignment.getWeight() / (double) Classification.ONE_HUNDRED_PERCENT;
+                        double weight = weightOfTrade / (double) Classification.ONE_HUNDRED_PERCENT;
                         category.addTrade(trade, weight);
 
-                        tradeAssignedWeights.merge(trade, assignment.getWeight(), Integer::sum);
+                        tradeAssignedWeights.merge(trade, weightOfTrade, Integer::sum);
                     }
                 }
             }
@@ -159,6 +162,12 @@ public class TradesGroupedByTaxonomy
             if (unassignedCategory.getTotalWeight() > 0)
                 categories.add(unassignedCategory);
         }
+    }
+
+    /* a trade counts on the day it was closed, an open one today */
+    private static LocalDate valueDate(Trade trade)
+    {
+        return trade.getEnd().map(LocalDate::from).orElse(LocalDate.now());
     }
 
     public Taxonomy getTaxonomy()
